@@ -27,4 +27,31 @@
     <color name="pb_warning_border">#FFFCD9A0</color>
     <color name="pb_warning_icon">#FFD97706</color>
     <color name="pb_warning_text">#FF92400E</color>
+
+    <!-- 추가(Phase 2, F1): StudyLens 디자인 토큰 (Figma Make index.css :root 값) -->
+    <color name="sl_ink">#FF172033</color>
+    <color name="sl_muted">#FF697386</color>
+    <color name="sl_line">#FFE5E9EF</color>
+    <color name="sl_surface">#FFFFFFFF</color>
+    <color name="sl_canvas">#FFF6F7F9</color>
+    <color name="sl_blue">#FF356AE6</color>
+    <color name="sl_blue_dark">#FF1D4ED8</color>
+    <color name="sl_blue_soft">#FFEDF3FF</color>
+    <color name="sl_green">#FF2D9D68</color>
+    <color name="sl_green_soft">#FFEAF7F0</color>
+    <color name="sl_orange">#FFE9852D</color>
+    <color name="sl_orange_soft">#FFFFF3E7</color>
+    <color name="sl_red">#FFDC3D4F</color>
+    <color name="sl_away">#FF7B8493</color>
+    <color name="sl_hero">#FF101B31</color>
+    <!-- 측정 화면(focus mode) -->
+    <color name="sl_focus_bg">#FF0C1425</color>
+    <color name="sl_focus_card">#0DFFFFFF</color>
+    <color name="sl_focus_line">#24FFFFFF</color>
+    <color name="sl_focus_text">#FFFFFFFF</color>
+    <color name="sl_focus_muted">#FF8290A6</color>
+    <color name="sl_focus_green">#FF72D29B</color>
+    <color name="sl_focus_orange">#FFEF974E</color>
+    <color name="sl_focus_red">#FFFF7B87</color>
+    <color name="sl_focus_gray">#FFC3CAD5</color>
 </resources>

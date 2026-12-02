@@ -1,0 +1,198 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 추가(Phase 2, F1): 공부 종료 결과 (Figma Result). 모든 값은 서버에 저장된 실제 측정값.
+     Figma와 다른 점: 업로드 상태 선택 탭(가짜 상태 버튼) 제거. 영상 업로드 상태 카드는 F2에서 추가 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/sl_canvas"
+    android:fitsSystemWindows="true"
+    android:orientation="vertical">
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:padding="20dp">
+
+            <TextView
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/sl_pill"
+                android:backgroundTint="@color/sl_green_soft"
+                android:gravity="center"
+                android:text="✓"
+                android:textColor="@color/sl_green"
+                android:textSize="22sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:letterSpacing="0.15"
+                android:text="SESSION COMPLETE"
+                android:textColor="@color/sl_blue"
+                android:textSize="10sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/textHeadline"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="오늘의 공부를 완료했어요"
+                android:textColor="@color/sl_ink"
+                android:textSize="22sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/textSessionInfo"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:gravity="center"
+                android:textColor="@color/sl_muted"
+                android:textSize="12sp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="22dp"
+                android:background="@drawable/sl_card"
+                android:orientation="vertical">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="22dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="순공부 시간"
+                        android:textColor="@color/sl_muted"
+                        android:textSize="11sp" />
+
+                    <TextView
+                        android:id="@+id/textStudy"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:textColor="@color/sl_ink"
+                        android:textSize="30sp"
+                        android:textStyle="bold" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/textTotal"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:textColor="@color/sl_muted"
+                            android:textSize="12sp" />
+
+                        <TextView
+                            android:id="@+id/textRatio"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:textColor="@color/sl_green"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <ProgressBar
+                        android:id="@+id/progressRatio"
+                        style="?android:attr/progressBarStyleHorizontal"
+                        android:layout_width="match_parent"
+                        android:layout_height="6dp"
+                        android:layout_marginTop="8dp"
+                        android:max="1000"
+                        android:progressTint="@color/sl_green" />
+
+                    <com.example.photoviewer.study.TimelineView
+                        android:id="@+id/timelineView"
+                        android:layout_width="match_parent"
+                        android:layout_height="12dp"
+                        android:layout_marginTop="16dp" />
+                </LinearLayout>
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:background="@color/sl_line" />
+
+                <LinearLayout style="@style/StudyLens.ResultRow">
+                    <TextView style="@style/StudyLens.ResultLabel" android:text="휴대폰 감지" />
+                    <TextView android:id="@+id/textPhone" style="@style/StudyLens.ResultValue" android:textColor="@color/sl_orange" />
+                </LinearLayout>
+
+                <LinearLayout style="@style/StudyLens.ResultRow">
+                    <TextView style="@style/StudyLens.ResultLabel" android:text="자리 비움" />
+                    <TextView android:id="@+id/textAway" style="@style/StudyLens.ResultValue" />
+                </LinearLayout>
+
+                <LinearLayout style="@style/StudyLens.ResultRow">
+                    <TextView style="@style/StudyLens.ResultLabel" android:text="측정 불가" />
+                    <TextView android:id="@+id/textUnavailable" style="@style/StudyLens.ResultValue" android:textColor="@color/sl_red" />
+                </LinearLayout>
+
+                <LinearLayout style="@style/StudyLens.ResultRow">
+                    <TextView style="@style/StudyLens.ResultLabel" android:text="최장 연속 공부" />
+                    <TextView android:id="@+id/textLongest" style="@style/StudyLens.ResultValue" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/textPosted"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:background="@drawable/sl_card"
+                android:padding="14dp"
+                android:textColor="@color/sl_ink"
+                android:textSize="12sp" />
+        </LinearLayout>
+    </ScrollView>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:padding="16dp">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnHome"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="0dp"
+            android:layout_height="52dp"
+            android:layout_marginEnd="8dp"
+            android:layout_weight="1"
+            android:text="홈으로"
+            android:textColor="@color/sl_ink"
+            app:cornerRadius="9dp"
+            app:strokeColor="@color/sl_line" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnRecords"
+            android:layout_width="0dp"
+            android:layout_height="52dp"
+            android:layout_weight="1"
+            android:backgroundTint="@color/sl_blue"
+            android:text="공부 기록 확인"
+            app:cornerRadius="9dp" />
+    </LinearLayout>
+</LinearLayout>

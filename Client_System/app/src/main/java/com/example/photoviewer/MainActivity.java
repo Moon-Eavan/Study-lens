@@ -199,6 +199,11 @@ public class MainActivity extends AppCompatActivity {
         edgeStatusHandler.removeCallbacks(edgeStatusRefresher);
     }
 
+    /** 추가(Phase 2, F1): 공부 시작 준비 화면 (진행 중인 공부가 있으면 그 측정 화면으로 이동). */
+    public void onClickStartStudy(View v) {
+        startActivity(new Intent(this, com.example.photoviewer.study.StartSessionActivity.class));
+    }
+
     /** 추가(Phase 1, 2-1): 로그아웃 — 저장된 토큰을 지우고 로그인 화면으로. */
     public void onClickLogout(View v) {
         AuthStore.clear();

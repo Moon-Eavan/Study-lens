@@ -122,4 +122,57 @@
         <item name="cardElevation">@dimen/card_elevation</item>
         <item name="cardBackgroundColor">@color/pb_surface</item>
     </style>
+
+    <!-- 추가(Phase 2, F1): 측정 화면 누적값 칸 -->
+    <style name="StudyLens.LiveStat" parent="">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_columnWeight">1</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:padding">12dp</item>
+    </style>
+
+    <style name="StudyLens.LiveStatLabel" parent="">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textColor">@color/sl_focus_muted</item>
+        <item name="android:textSize">11sp</item>
+    </style>
+
+    <style name="StudyLens.LiveStatValue" parent="">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">5dp</item>
+        <item name="android:text">00:00:00</item>
+        <item name="android:textColor">@color/sl_focus_text</item>
+        <item name="android:textSize">17sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <!-- 추가(Phase 2, F1): 결과 화면 항목 행 -->
+    <style name="StudyLens.ResultRow" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:paddingStart">22dp</item>
+        <item name="android:paddingEnd">22dp</item>
+        <item name="android:paddingTop">13dp</item>
+        <item name="android:paddingBottom">13dp</item>
+    </style>
+
+    <style name="StudyLens.ResultLabel" parent="">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:textColor">@color/sl_muted</item>
+        <item name="android:textSize">12sp</item>
+    </style>
+
+    <style name="StudyLens.ResultValue" parent="">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textColor">@color/sl_ink</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
 </resources>

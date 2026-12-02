@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 추가(Phase 2, F1): 측정 화면 카드 (Figma .live-stats, .timeline-panel) -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <solid android:color="@color/sl_focus_card" />
+    <stroke android:width="1dp" android:color="@color/sl_focus_line" />
+    <corners android:radius="13dp" />
+</shape>

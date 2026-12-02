@@ -84,6 +84,21 @@
                 android:textSize="12sp" />
         </LinearLayout>
 
+        <!-- 추가(Phase 2, F1): 공부 시작 (Phase 5에서 Figma 홈 화면으로 옮김) -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnStartStudy"
+            android:layout_width="match_parent"
+            android:layout_height="54dp"
+            android:layout_marginStart="@dimen/screen_padding"
+            android:layout_marginTop="@dimen/space_sm"
+            android:layout_marginEnd="@dimen/screen_padding"
+            android:backgroundTint="@color/sl_blue"
+            android:onClick="onClickStartStudy"
+            android:text="▶  공부 시작"
+            android:textSize="15sp"
+            android:textStyle="bold"
+            app:cornerRadius="9dp" />
+
         <!-- ID 10 기능 A: YOLO Edge 접속 상태(5초마다 갱신) + 원격 감시 설정 화면 진입 -->
         <LinearLayout
             android:layout_width="match_parent"

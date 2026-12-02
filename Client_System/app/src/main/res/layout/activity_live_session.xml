@@ -1,0 +1,290 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 추가(Phase 2, F1): 실시간 측정 화면 (Figma LiveSession / .focus-mode, 모바일 세로)
+     Figma와 다른 점: 카메라 미리보기는 브라우저 카메라가 아니라 Edge가 올린 프레임, 상태 테스트 버튼 제거(실제 상태로 변경),
+     모든 시간·타임라인은 Edge 측정값(1초 갱신) -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/sl_focus_bg"
+    android:fitsSystemWindows="true"
+    android:orientation="vertical">
+
+    <!-- 상단 바 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="18dp"
+        android:paddingEnd="18dp">
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="StudyLens"
+            android:textColor="@color/sl_focus_text"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/textConnection"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="● Edge 확인 중"
+            android:textColor="@color/sl_focus_muted"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="@color/sl_focus_line" />
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:paddingStart="16dp"
+            android:paddingTop="20dp"
+            android:paddingEnd="16dp"
+            android:paddingBottom="20dp">
+
+            <TextView
+                android:id="@+id/textSubject"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/sl_pill"
+                android:backgroundTint="#33356AE6"
+                android:paddingStart="10dp"
+                android:paddingTop="4dp"
+                android:paddingEnd="10dp"
+                android:paddingBottom="4dp"
+                android:textColor="#FF9DB8F7"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/textTitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:gravity="center"
+                android:textColor="@color/sl_focus_text"
+                android:textSize="18sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/textStartedAt"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:textColor="@color/sl_focus_muted"
+                android:textSize="12sp" />
+
+            <!-- Edge 카메라 미리보기 (약 2초 간격 갱신) -->
+            <androidx.constraintlayout.widget.ConstraintLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="18dp">
+
+                <ImageView
+                    android:id="@+id/imagePreview"
+                    android:layout_width="0dp"
+                    android:layout_height="0dp"
+                    android:background="@drawable/sl_preview_bg"
+                    android:clipToOutline="true"
+                    android:contentDescription="Edge 카메라 화면"
+                    android:scaleType="centerCrop"
+                    app:layout_constraintDimensionRatio="4:3"
+                    app:layout_constraintEnd_toEndOf="parent"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintTop_toTopOf="parent" />
+
+                <TextView
+                    android:id="@+id/textPreviewEmpty"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:text="Edge 카메라 화면을 기다리고 있어요"
+                    android:textColor="@color/sl_focus_muted"
+                    android:textSize="12sp"
+                    app:layout_constraintBottom_toBottomOf="@id/imagePreview"
+                    app:layout_constraintEnd_toEndOf="@id/imagePreview"
+                    app:layout_constraintStart_toStartOf="@id/imagePreview"
+                    app:layout_constraintTop_toTopOf="@id/imagePreview" />
+
+                <TextView
+                    android:id="@+id/textPreviewInfo"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_margin="10dp"
+                    android:background="@drawable/sl_pill"
+                    android:backgroundTint="#B80B1220"
+                    android:paddingStart="8dp"
+                    android:paddingTop="4dp"
+                    android:paddingEnd="8dp"
+                    android:paddingBottom="4dp"
+                    android:text="● Edge 카메라"
+                    android:textColor="@color/sl_focus_text"
+                    android:textSize="10sp"
+                    app:layout_constraintBottom_toBottomOf="@id/imagePreview"
+                    app:layout_constraintStart_toStartOf="@id/imagePreview" />
+            </androidx.constraintlayout.widget.ConstraintLayout>
+
+            <!-- 상태 알림 (Figma .live-alert) -->
+            <LinearLayout
+                android:id="@+id/layoutAlert"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/sl_focus_card"
+                android:orientation="vertical"
+                android:padding="12dp"
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/textAlertTitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/textAlertMessage"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="3dp"
+                    android:textColor="#FF9BA7BA"
+                    android:textSize="11sp" />
+            </LinearLayout>
+
+            <!-- 순공부 타이머 (Figma .focus-timer) -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="22dp"
+                android:text="순공부 시간"
+                android:textColor="#FF91A0B7"
+                android:textSize="13sp" />
+
+            <TextView
+                android:id="@+id/textTimer"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="sans-serif-medium"
+                android:letterSpacing="-0.02"
+                android:text="00:00:00"
+                android:textColor="@color/sl_focus_text"
+                android:textSize="48sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/textStatePill"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/sl_pill"
+                android:paddingStart="14dp"
+                android:paddingTop="6dp"
+                android:paddingEnd="14dp"
+                android:paddingBottom="6dp"
+                android:text="● 측정 준비 중"
+                android:textColor="@color/sl_focus_muted"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <!-- 누적 값 (Figma .live-stats, 모바일 2열) -->
+            <GridLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="22dp"
+                android:background="@drawable/sl_focus_card"
+                android:columnCount="2"
+                android:padding="6dp">
+
+                <LinearLayout style="@style/StudyLens.LiveStat">
+                    <TextView style="@style/StudyLens.LiveStatLabel" android:text="전체 경과" />
+                    <TextView android:id="@+id/textElapsed" style="@style/StudyLens.LiveStatValue" />
+                </LinearLayout>
+
+                <LinearLayout style="@style/StudyLens.LiveStat">
+                    <TextView style="@style/StudyLens.LiveStatLabel" android:text="휴대폰 감지" />
+                    <TextView android:id="@+id/textPhone" style="@style/StudyLens.LiveStatValue" android:textColor="@color/sl_focus_orange" />
+                </LinearLayout>
+
+                <LinearLayout style="@style/StudyLens.LiveStat">
+                    <TextView style="@style/StudyLens.LiveStatLabel" android:text="자리 비움" />
+                    <TextView android:id="@+id/textAway" style="@style/StudyLens.LiveStatValue" />
+                </LinearLayout>
+
+                <LinearLayout style="@style/StudyLens.LiveStat">
+                    <TextView style="@style/StudyLens.LiveStatLabel" android:text="최장 연속 공부" />
+                    <TextView android:id="@+id/textLongest" style="@style/StudyLens.LiveStatValue" />
+                </LinearLayout>
+
+                <LinearLayout style="@style/StudyLens.LiveStat">
+                    <TextView style="@style/StudyLens.LiveStatLabel" android:text="측정 불가" />
+                    <TextView android:id="@+id/textUnavailable" style="@style/StudyLens.LiveStatValue" android:textColor="@color/sl_focus_red" />
+                </LinearLayout>
+
+                <LinearLayout style="@style/StudyLens.LiveStat">
+                    <TextView style="@style/StudyLens.LiveStatLabel" android:text="순공부 비율" />
+                    <TextView android:id="@+id/textRatio" style="@style/StudyLens.LiveStatValue" android:textColor="@color/sl_focus_green" />
+                </LinearLayout>
+            </GridLayout>
+
+            <!-- 실시간 상태 타임라인 (Figma .timeline-panel) -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:background="@drawable/sl_focus_card"
+                android:orientation="vertical"
+                android:padding="16dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="실시간 상태 타임라인"
+                    android:textColor="@color/sl_focus_text"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <com.example.photoviewer.study.TimelineView
+                    android:id="@+id/timelineView"
+                    android:layout_width="match_parent"
+                    android:layout_height="12dp"
+                    android:layout_marginTop="14dp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:text="■ 공부 중   ■ 휴대폰 감지   ■ 자리 비움   ■ 측정 불가"
+                    android:textColor="@color/sl_focus_muted"
+                    android:textSize="10sp" />
+            </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
+
+    <TextView
+        android:id="@+id/btnEnd"
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:layout_margin="16dp"
+        android:background="@drawable/sl_end_button"
+        android:gravity="center"
+        android:text="■  공부 종료"
+        android:textColor="#FFFF7380"
+        android:textSize="15sp"
+        android:textStyle="bold" />
+</LinearLayout>

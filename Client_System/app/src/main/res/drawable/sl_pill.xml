@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 추가(Phase 2, F1): 상태 표시 알약 모양 (색은 코드에서 backgroundTint로 바꿈) -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <solid android:color="#26FFFFFF" />
+    <corners android:radius="99dp" />
+</shape>
