@@ -1,0 +1,60 @@
+<resources>
+    <string name="app_name">PhotoViewer</string>
+
+    <!-- MainActivity -->
+    <string name="main_title">Photo Blog</string>
+    <string name="main_subtitle">일상의 순간을 사진과 함께</string>
+    <string name="search_hint">제목/본문 검색</string>
+    <string name="filter_all">전체</string>
+    <string name="filter_favorites">즐겨찾기</string>
+    <string name="sort_newest">최신순</string>
+    <string name="sort_oldest">오래된순</string>
+    <string name="status_initial">동기화를 눌러 게시물을 불러오세요.</string>
+    <string name="action_sync">동기화</string>
+    <string name="action_new_post">새 게시물</string>
+    <string name="action_test_background_sync">백그라운드 테스트</string>
+    <string name="offline_title">오프라인 모드</string>
+    <string name="offline_message">저장된 게시물을 표시합니다.</string>
+
+    <!-- 공통 -->
+    <string name="no_image">이미지 없음</string>
+    <string name="cd_back">뒤로 가기</string>
+    <string name="cd_post_image">게시물 이미지</string>
+    <string name="cd_favorite">즐겨찾기</string>
+
+    <!-- UploadActivity -->
+    <string name="upload_screen_title">새 게시물 작성</string>
+    <string name="label_title">제목</string>
+    <string name="label_text">내용</string>
+    <string name="label_image">이미지 (선택)</string>
+    <string name="hint_title">제목을 입력하세요</string>
+    <string name="hint_text">내용을 입력하세요</string>
+    <string name="upload_preview_placeholder">선택한 사진이 여기에 표시됩니다</string>
+    <string name="cd_upload_preview">선택한 이미지 미리보기</string>
+    <string name="action_pick_image">사진 선택</string>
+    <string name="action_upload">업로드</string>
+    <string name="action_cancel">취소</string>
+
+    <!-- ID 10 기능 B: 이벤트 클립 -->
+    <string name="label_event_clip">이벤트 클립</string>
+    <string name="clip_hint">감지 전 3초 + 감지 후 3초 · 화면을 누르면 재생 컨트롤</string>
+    <string name="clip_expired">클립 만료됨 · 보관 용량을 넘어 오래된 클립부터 삭제되었습니다.</string>
+    <string name="clip_error">클립을 재생할 수 없습니다.</string>
+
+    <!-- ID 10 기능 A: 원격 감시 설정 -->
+    <string name="action_monitor_settings">감시 설정</string>
+    <string name="edge_status_loading">Edge 상태 확인 중…</string>
+    <string name="settings_screen_title">원격 감시 설정</string>
+    <string name="label_monitor_enabled">감시 ON/OFF</string>
+    <string name="desc_monitor_enabled">끄면 Edge는 검출만 하고 게시물을 등록하지 않습니다.</string>
+    <string name="label_conf_threshold">신뢰도 임계값</string>
+    <string name="desc_conf_threshold">이 값보다 낮은 신뢰도의 검출은 무시합니다. 높일수록 오검출이 줄어듭니다.</string>
+    <string name="label_cooldown">재등록 대기시간</string>
+    <string name="desc_cooldown">같은 객체가 등록된 뒤 이 시간 안에 다시 나타나면 등록하지 않습니다. 0이면 사용 안 함.</string>
+    <string name="label_target_classes">감시 대상</string>
+    <string name="desc_target_classes">아무것도 선택하지 않으면 모든 객체를 감시합니다.</string>
+    <string name="desc_no_available_classes">Edge(detect.py)가 아직 접속하지 않아 클래스 목록이 없습니다. 지금은 모든 객체를 감시합니다.</string>
+    <string name="action_clear_targets">전체 해제</string>
+    <string name="action_save_settings">저장</string>
+    <string name="settings_saved">저장했습니다. Edge에 5초 안에 반영됩니다.</string>
+</resources>
