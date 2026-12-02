@@ -45,4 +45,32 @@ PPT 표 4칸(사용한 도구 / 맡긴 범위 / 결과를 검증한 방법 / 본
 | 검증 주체 | Claude 자동. 사용자 직접 검증은 아직 없음 (T1-07·T1-08 NOT TESTED) |
 | 사용자 직접 확인 필요 | 본인 계정으로 웹 로그인·Android 로그인, 웹캠 게시 — 미확인 |
 | 사용자 직접 수정 | 없음 |
+| 관련 커밋 | `303bbeb` (커밋·push는 사용자) |
+
+### AI-03 — 2026-12-03 · PythonAnywhere 배포 안내·점검 (Phase 1.5)
+
+| 항목 | 내용 |
+| --- | --- |
+| 도구 | Claude Code (Claude Opus 5.5) |
+| 맡긴 범위 | PA 배포 절차 안내(명령·Web 탭 설정·WSGI 내용), 외부 동작 확인(curl), 영상 업로드·Range 점검, 404 원인 확인(캡처·콘솔 화면 확인), 테스트 데이터 삭제, 데모 계정 비밀번호 생성 |
+| AI가 작성·수정한 코드 | 없음 (설정 안내만) |
+| 사용자가 직접 한 작업 | 새 PA 계정 가입, 콘솔에서 clone·설치·migrate·createsuperuser·collectstatic, Web 탭·WSGI 설정, 데모 계정 생성, Reload |
+| 검증 | `test-results.md` T15-01~05, `troubleshooting.md` TS-02 |
+| 검증 주체 | Claude 자동(curl·화면 캡처 확인), 사용자(PA 설정·Reload) |
+| 사용자 직접 수정 | 없음 (코드 수정 없음) |
+| 관련 커밋 | 다음 커밋 (문서만) |
+
+### AI-04 — 2026-12-03 · Phase 2 F1 순공부 시간 측정
+
+| 항목 | 내용 |
+| --- | --- |
+| 도구 | Claude Code (Claude Opus 5.5) |
+| 맡긴 범위 | F1 전체 설계·구현: `Edge_System/yolov5/studylens.py`(상태 판단·시간 누적·서버 보고), `test_studylens.py`, `changedetection.py`·`detect.py` 연결, `Service_System/blog` 세션·설정 모델·API·테스트, `Client_System` 공부 시작·실시간·결과 화면(Figma Make 디자인을 Java/XML로 옮김) |
+| AI가 작성·수정한 코드 | `development-log.md` DEV-04 표 |
+| 검증 명령 | `python -m unittest test_studylens`(17 OK), `manage.py test blog`(93 OK), 임시 서버 + 샘플 영상 `detect.py` 연동, `gradlew assembleDebug`, `adb`로 에뮬레이터 조작·화면 확인 |
+| 테스트 입력 | 상태 시나리오(프레임 0.15초 간격 재생), 샘플 이미지 영상(자동 검증용) |
+| 실제 결과 | T2-01~T2-04 PASS. 연동 중 `edge_online` 오류를 발견해 수정 |
+| 검증 주체 | Claude 자동. 본인 웹캠 실측(T2-05~07)은 아직 |
+| 사용자 직접 확인 필요 | 웹캠으로 휴대폰·자리 비움 판정이 실제로 맞는지, 기준값(10초·30초)이 적절한지 — 미확인 |
+| 사용자 직접 수정 | 없음 |
 | 관련 커밋 | (사용자 커밋 후 기입) |

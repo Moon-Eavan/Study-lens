@@ -89,4 +89,61 @@
 | 검토한 대안 | JWT(강의 자료): 추가 라이브러리 필요 → DRF 내장 Token 사용. Edge 토큰을 환경변수 `STUDYLENS_TOKEN`으로 직접 주는 방식: 강의 흐름(계정 → 토큰 발급)과 달라 채택 안 함. 이미지 획득을 `/media/` URL로만 제공: 인증 없이 열려 2-4 "획득 API"·접근 차단을 보여줄 수 없음 → 토큰 인증 `file` 액션 추가 |
 | 테스트 | `test-results.md` T1-01~T1-06 |
 | 남은 한계 | `/media/` 정적 파일은 URL을 알면 인증 없이 열린다(PA static 매핑). 이미지 API·웹은 본인만 접근하지만 파일 URL 자체는 보호되지 않음 → F2 영상 저장 설계(Phase 1.5·3)에서 함께 결정. 목록 화면의 이전 과제 클립 배지는 이미지 API에 클립 필드가 없어 표시되지 않음(F2에서 세션 영상으로 대체 예정). `MonitorConfig`는 여전히 전체 1행(사용자별 아님) |
+| 커밋 | `303bbeb` (사용자 커밋·push, 2026-12-03) |
+
+## DEV-04 — 2026-12-03 · Phase 2 F1 YOLO 기반 순공부 시간 측정 (1-3 확장, F1)
+
+| 항목 | 내용 |
+| --- | --- |
+| 관련 | F1, 1-3(Change Detection 확장), 1-4, 2-3 (세션 종료 시 기록 게시), 3-3 |
+| 기존 동작 | 객체 클래스가 0→1로 나타날 때마다 사진·클립을 게시. 공부 시간·상태 개념 없음 (5분에 11건, BEFORE-01) |
+| 변경된 동작 | Android에서 과목·제목으로 공부 시작 → Edge가 세션을 받아 프레임마다 사람·휴대폰을 판단해 STUDYING/PHONE/AWAY/UNAVAILABLE 상태와 시간을 실제 경과 시간으로 누적 → 1초마다 서버 보고(2초마다 미리보기) → Android 실시간 화면 → 종료 시 세션당 기록 1건 자동 게시 |
+
+### Edge (`Edge_System/yolov5/`)
+
+| 파일 | 위치 | 내용 (신규/수정) |
+| --- | --- | --- |
+| `studylens.py` | 신규 전체 | `judge_frame()` 53: 사람(신뢰도 0.5↑, 화면 2%↑)·휴대폰 후보(`cell phone`·`remote`, 0.35↑) 판단, 휴대폰 박스의 50% 이상이 15% 넓힌 사람 박스 안이면 "사용 추정". `StudyTracker` 75: 상태 판단·시간 누적 (`update` 121, `_switch` 105, `totals` 164). `StudyLensEdge` 189: 세션 polling(2초)·실시간 보고(1초)·미리보기(2초)·종료 보고, 프레임 정지 3초 → 측정 불가(`_check_stall` 299), Edge 재시작 시 이어서 측정(`_begin` 277) |
+| `changedetection.py` | 11, 32–38, 78–81 | 수정: `StudyLensEdge` 생성. 클래스별 개별 게시(공통평가 02 방식)는 기본으로 끄고(`STUDYLENS_EVENT_POSTS=1`이면 켬) 검출 상태만 저장 |
+| `detect.py` | 294 | 수정 1줄: 프레임마다 `cd.study.update(det, names, im0)` |
+| `test_studylens.py` | 신규 | 단위 테스트 17개 (아래 T2-01) |
+
+상태 판단 규칙 (`StudyTracker.update`)
+- 우선순위: 카메라 장애(검은 프레임·프레임 정지) → UNAVAILABLE 즉시 / 사람이 `away_threshold`(기본 30초) 이상 안 보임 → AWAY / 휴대폰 사용 후보가 `phone_threshold`(기본 10초) 이상 연속 → PHONE / 그 외 STUDYING.
+- 확정된 상태의 시작 시각은 조건이 처음 시작된 시각으로 되돌려 기록한다(예: 휴대폰을 처음 든 시각부터 PHONE). 기준 시간보다 짧은 조건(2초 노출 등)은 공부로 남는다.
+- 1.5초보다 짧은 미검출은 계속 보이는 것으로 본다(검출 깜빡임). 자리 비움에서 복귀는 사람이 2초 이상 연속으로 보일 때 확정(빈 방의 순간 오검출로 복귀 처리되지 않게).
+- 구간 [상태, 시작, 끝]이 0초부터 빈틈없이 이어지므로 전체 = 순공부 + 휴대폰 + 자리 비움 + 측정 불가가 항상 성립. 최장 연속 공부 = STUDYING 구간 중 가장 긴 것(전체 순공부 시간이 아님).
+
+### Service (`Service_System/blog/`)
+
+| 파일 | 위치 | 내용 |
+| --- | --- | --- |
+| `models.py` | `StudySession` 57, `UserSettings` 115 | 신규 모델 (migration `0004_study_session`). 세션 상태 READY→RUNNING→STOPPING→DONE(또는 CANCELLED), 상태별 누적값, 구간 `timeline`(JSON), 최신 미리보기, 게시물 1:1. 사용자 설정(일일 목표, 휴대폰·자리 비움 기준, 알림, Edge 접속·카메라 상태) |
+| `study.py` | 신규 | `edge_online` 19(15초), `summary_text` 40(게시물 본문), `apply_edge_report` 50, `publish_record` 64(세션당 1건, 이미 있으면 다시 만들지 않음), `finalize_without_edge` 77(Edge가 끊긴 상태에서 종료하면 마지막 보고~종료를 측정 불가로 더함) |
+| `serializers.py` | 80, 120, 135, 160 | `StudySessionSerializer`(측정값 읽기 전용), `validate_timeline`(형식·순서), `EdgeReportSerializer`(상태별 합 = 전체 ±1초, 최장 ≤ 순공부 검증), `UserSettingsSerializer` |
+| `views.py` | `StudySessionViewSet` 94, `EdgePollView` 198, `UserSettingsView` 215 | 시작(진행 중이면 409) 111, 진행 중 조회 123, 종료 133, Edge 보고 148(live 180, finish 184, 같은 종료 보고 재요청 시 게시물 중복 없음), 미리보기 188(본인만) |
+| `urls.py`, `admin.py`, `signals.py` | — | 라우트 `sessions`, `edge/poll/`, `settings/`, 관리자 등록, 세션 삭제 시 미리보기 파일 삭제 |
+| `tests.py` | — | 세션·설정 API 테스트 21개 추가 → 93개 |
+
+### Client (`Client_System/app/src/main/`)
+
+| 파일 | 내용 |
+| --- | --- |
+| `java/.../study/StudyApi.java` | 신규: 토큰 인증 JSON·바이트 요청, 메인 스레드 콜백 (ExecutorService, 기존 AsyncTask 코드는 그대로) |
+| `study/StartSessionActivity.java`, `res/layout/activity_start_session.xml` | 신규 (Figma SetupModal): 과목 칩·직접 입력·제목, 서버의 실제 Edge·카메라 상태, 진행 중 세션이 있으면 그 화면으로. Figma의 녹화 ON/OFF 스위치는 제거 |
+| `study/LiveSessionActivity.java`, `activity_live_session.xml` | 신규 (Figma LiveSession): 1초마다 세션 조회, Edge 값 그대로 표시(앱에서 시간 계산 안 함), Edge 미리보기(2초), 상태 알림·휴대폰 감지 진동, 타임라인, 연결 끊김 표시, 종료 확인. Figma의 브라우저 카메라·상태 테스트 버튼 제거 |
+| `study/SessionResultActivity.java`, `activity_session_result.xml` | 신규 (Figma Result): 서버 저장값으로 결과 표시 (Figma의 고정 값·비율 100% 문제 해결), 업로드 상태 가짜 탭 제거 |
+| `study/TimelineView.java`, `StudyState.java`, `TimeFormat.java` | 신규: Canvas 타임라인(라이브러리 없음), 상태 문구·색, 시간 형식 |
+| `res/values/colors.xml`, `themes.xml`, `res/drawable/sl_*.xml`, `res/color/sl_button_primary.xml` | Figma 색 토큰(`--ink`, `--blue` 등)과 카드·칩·버튼 모양 |
+| `MainActivity.java`, `activity_main.xml` | "공부 시작" 버튼 (Phase 5에서 홈 화면으로 옮김) |
+| `AndroidManifest.xml` | 3개 화면, `VIBRATE` 권한 |
+| `ApiConfig.java` | 서버 주소를 PythonAnywhere(`https://hoyno.pythonanywhere.com`)로 |
+
+| 항목 | 내용 |
+| --- | --- |
+| 기존 코드와 새 코드 | 재사용: `detect.py` 훅 구조, `ChangeDetection`의 토큰·헤더, `requests` 보고 방식(ID 10 기능 A의 polling 구조 아이디어), Android `AuthStore`. 새로 작성: 위 신규 파일 전부 |
+| 1-3 Change Detection | 클래스 0→1 출현 게시(강의 코드)를 "사람·휴대폰 존재의 지속 변화"로 확장. 같은 클래스의 여러 객체는 하나로 보고(사람 1명 이상 = 있음), 연속 시간 기준으로 상태 변화를 확정해 로그(`StudyLens: 상태 변화 감지 A → B`)와 서버 보고에 반영. 기존 0→1 코드는 `ChangeDetection.add`에 남아 있으며 `STUDYLENS_EVENT_POSTS=1`로 켤 수 있다 |
+| 검토한 대안 | (1) 휴대폰이 보이기만 하면 PHONE: 책상에 놓인 휴대폰도 사용으로 잡혀 채택 안 함 → 사람 박스와의 위치 관계 사용. (2) 확정 시점부터만 PHONE·AWAY: 10~30초씩 실제보다 적게 잡혀 채택 안 함 → 시작 시각 소급. (3) 프레임 수 × 1/FPS로 시간 계산: 처리 속도(약 6.8fps)가 변해 오차 → monotonic 경과 시간. (4) Android가 타이머를 직접 셈: Edge 값과 달라질 수 있어 채택 안 함 |
+| 테스트 | T2-01~T2-04 (`test-results.md`) |
+| 남은 한계 | 휴대폰을 사람 박스 앞에 들었는지만 보므로 화면 밖·책상 아래 사용은 놓치고, 사람 앞의 다른 물체(리모컨 등)는 사용으로 잡을 수 있음. YOLO는 집중도를 판단하지 못함(사람이 앉아 있으면 공부로 봄). 기준값(10초·30초)은 사용자 설정이며 세션 시작 때 적용(측정 중 변경은 다음 세션부터). 1초 보고 주기라 앱 표시가 최대 1~2초 늦음. 웹캠 실측 검증 전 |
 | 커밋 | (사용자 커밋 후 기입) |

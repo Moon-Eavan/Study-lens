@@ -6,15 +6,17 @@
 ## 현재 상태 (2026-12-02 24시 무렵)
 
 - **Phase 0 완료**: 적용 전 증빙(B-01~B-08), 폴더 이름 변경·문서 정리, 커밋 `14c2cdb`(사용자).
-- **Phase 1 구현·자동 검증 완료 (2026-12-03 새벽)**: 토큰 로그인, 이미지 API, Edge 토큰 게시, Android 로그인·이미지 API. Django 73 OK, Edge·Android 동작 확인(T1-01~06). **커밋 대기(사용자)**, 웹캠·PA 증빙은 PA 배포 후.
-- Git: `a7c57f3`(원본 가져오기) → `14c2cdb`(구조·문서 정리). origin(`Moon-Eavan/Study-lens`)에 아직 push 안 됨.
-- 다음 작업: Phase 1 커밋(사용자) → Phase 1.5 PA에 StudyLens 배포(사용자 콘솔 작업)·용량/업로드/영상 탐색 점검 → Phase 2 F1.
+- **Phase 1 구현·자동 검증 완료 (2026-12-03 새벽)**: 토큰 로그인, 이미지 API, Edge 토큰 게시, Android 로그인·이미지 API. Django 73 OK, Edge·Android 동작 확인(T1-01~06). 커밋 `303bbeb`·push 완료. 웹캠·PA 증빙은 PA 배포 후.
+- Git: `a7c57f3`(원본 가져오기) → `14c2cdb`(구조·문서 정리). origin(`git@github.com:Moon-Eavan/Study-lens.git`, SSH)에 push 완료 (`303bbeb`까지).
+- **Phase 1.5 완료**: `https://hoyno.pythonanywhere.com` 배포·점검 (T15-01~05).
+- **Phase 2 F1 구현·자동 검증 완료 (2026-12-03 새벽)**: Edge 상태 판단(`studylens.py`), 세션 API, Android 시작·측정·결과 화면. 테스트 서버 93 OK, Edge 단위 17 OK, 연동·앱 흐름 확인(T2-01~04).
+- 다음 작업: F1 커밋(사용자) → push → PA에 git pull·migrate·Reload(사용자) → **웹캠으로 적용 후 5분 시나리오 측정(T2-05)**·연결 장애 측정 → Phase 3 F2.
 
 ## 사용자 결정 (2026-12-02)
 
 - 주제 StudyLens 확정 (계획서의 "구역 점유 탐지"에서 변경), 학번 뒤 4자리 `3591`, 마감 12/8
 - 저장소 공개. 조회용 데모 계정(권한 낮음, 전용 비밀번호)을 `url.txt`에만 기록
-- PythonAnywhere 무료 계정을 StudyLens로 교체해도 됨
+- PythonAnywhere: 처음엔 기존 계정 교체로 정했으나, 새 무료 계정(`hoyno`)을 만들어 배포하기로 변경 (2026-12-03, 공통평가 02 서비스 유지·512MB 전체 사용)
 - 폴더: `Edge_System/yolov5/`, `Service_System/`, `Client_System/`
 - Figma 불일치 항목(브라우저 카메라, 녹화 OFF 스위치, 1080p 옵션, 동작 없는 버튼)은 Claude 판단으로 제거
 - 실시간 카메라 미리보기 구현 (Edge 프레임을 서버 경유로 Android에 1~2초 간격 표시)
@@ -51,17 +53,28 @@
 - [x] Edge 토큰 발급·인증 헤더 (`STUDYLENS_USERNAME`/`PASSWORD` 환경변수) — T1-02, T1-03
 - [x] Android 로그인 화면, 토큰 저장, 이미지 API 호출 — T1-05
 - [x] `.env.example`에 Edge 계정 변수 이름 추가
-- [ ] 커밋 (사용자)
+- [x] 커밋 `303bbeb`·push (사용자). HTTPS push가 HTTP 400으로 실패해 SSH로 변경 (TS-01)
 - [ ] 본인 계정 생성(사용자)·웹캠 토큰 게시(T1-07)·증빙 C-xx — PA 배포 후 클라우드 화면으로 찍는다
 
-## Phase 1.5 — PythonAnywhere 사전 점검 (F2 위험 확인)
+## Phase 1.5 — PythonAnywhere 배포·사전 점검 ✅ (2026-12-03)
 
-- [ ] PA 디스크 사용량·한도 확인 (사용자 콘솔 `du -sh ~`, Account 페이지)
-- [ ] 수십 MB 업로드 요청 성공 여부·소요 시간
-- [ ] PA static 서버에서 mp4 탐색(Range) 동작 — Chrome·Android
-- [ ] 결과에 따라 영상 서빙 방식(정적 매핑 vs Range 지원 Django 뷰)과 보관 정책 결정
+- [x] 새 무료 계정 `hoyno`에 StudyLens 배포 (사용자 결정: 공통평가 02 계정 `hoynola`는 유지). 관리자 계정 `hoyno3591`, 데모 계정 `demo3591`(사용자 생성)
+- [x] 디스크 한도 512MB (Beginner) 확인 (사용자)
+- [x] 58MB 업로드 성공, 속도 편차 큼 (T15-02)
+- [x] 정적 서버 Range 미지원 확인 (T15-03) → 영상은 Range 지원 Django 뷰로 제공하기로 결정
+- [x] `/media/` 404 → Reload로 해결 (TS-02)
+- [x] 테스트 업로드 삭제 (T15-05)
 
-## Phase 2 — F1, Phase 3 — F2, Phase 4 — F3, Phase 5 — UI, Phase 6 — 배포, Phase 7 — PPT
+## Phase 2 — F1 순공부 시간 측정
+
+- [x] Edge 상태 판단·시간 누적 (`studylens.py`) + 단위 테스트 17개 (T2-01)
+- [x] 세션·설정 모델·API + 테스트 (T2-02)
+- [x] Edge↔서버 연동 (T2-03), Android 시작·측정·결과 화면 (T2-04)
+- [ ] 커밋 (사용자): Edge·Service와 Client를 나눠 2회 권장
+- [ ] PA 반영 (사용자: `git pull` → `migrate` → Reload)
+- [ ] 웹캠 적용 후 5분 시나리오 (T2-05), 연결 장애 (T2-06), 직접 측정 오차 (T2-07), 증빙 F1-xx
+
+## Phase 3 — F2, Phase 4 — F3, Phase 5 — UI, Phase 6 — 배포, Phase 7 — PPT
 
 세부 체크리스트는 각 Phase 시작 때 작성한다. 테스트 항목은 사용자 지시서 §13, 증빙은 `evidence-checklist.md`.
 
@@ -69,7 +82,7 @@
 
 | 항목 | 상태 |
 | --- | --- |
-| PA 512MB에서 전체 영상 보관 가능 시간 | Phase 1.5에서 측정 |
+| PA 512MB에서 전체 영상 보관 가능 시간 | 400kbps 기준 약 3MB/분 → 이론상 약 2.5시간 분량. 보관 상한·정리 정책을 F2에서 구현 |
 | 휴대폰 사용 판단 기준 (박스 위치 관계·연속 N초) | Phase 2에서 실측 후 결정. BEFORE-01에서 휴대폰이 `remote`로 자주 오인됨 → `remote`도 휴대폰 후보로 볼지 검토 |
 | 사람 오검출 (걸린 패딩이 `person`, conf 0.25) | F1 AWAY 판정에 영향. 신뢰도·박스 크기 기준 검토 |
 | 기존 Android 기능(검색·즐겨찾기·캐시·알림) 유지 범위 | Phase 5 |

@@ -40,7 +40,8 @@
 - `ALLOWED_HOSTS`에 `localhost` 없음 → 브라우저는 `127.0.0.1:8000`. `USE_TZ=True`, `TIME_ZONE='UTC'` → 시간대 없는 `datetime.now()`를 보내지 않는다
 - `SECRET_KEY`/`DEBUG`는 `DJANGO_SECRET_KEY`/`DJANGO_DEBUG` 환경변수 (PA는 WSGI 파일에서 지정, 키 값은 어디에도 적지 않음)
 - Android `HttpURLConnection`은 PATCH 미지원 → PUT/POST 사용. 에뮬레이터 quickboot에 예전 앱이 남을 수 있어 `adb install -r`로 설치
-- PythonAnywhere: 무료(512MB, 웹앱 1개, WebSocket 없음 → polling), static 서버 Range 미지원(영상 탐색 확인 필요). 갱신은 PA 콘솔 `git pull` → `migrate`·`collectstatic` → Web 탭 Reload (사용자)
+- PythonAnywhere: 새 무료 계정 `hoyno` → `https://hoyno.pythonanywhere.com`, 코드 `/home/hoyno/Study-lens/Service_System`, venv `studylens-venv`(3.10). 512MB·웹앱 1개·WebSocket 없음(polling). 정적 서버 Range 미지원 → 영상은 Django Range 뷰로. Static files 변경 후 Reload 필수(TS-02). 갱신: PA 콘솔 `git pull` → `migrate`·`collectstatic` → Reload (사용자). 공통평가 02 계정 `hoynola`는 건드리지 않음
+- 서비스 계정: 관리자 `hoyno3591`(비공개), 조회용 `demo3591`(비밀번호는 저장소 밖 `../Study-lens-docs/demo_account.txt`, 제출 때 `url.txt`에만)
 - 기존 `detect.py`는 `--conf-thres` 없이 실행(서버 설정이 필터). 웹캠 실행은 iTerm2(카메라 권한 있음)에서. macOS 화면 캡처·iTerm·Chrome 조작 권한 있음(손쉬운 사용)
 - iTerm에 명령을 보낼 때 URL 바로 뒤 `;`는 zsh가 `\;`로 바꾼다 → URL은 따옴표로 감싸고 명령은 줄을 나눈다
 

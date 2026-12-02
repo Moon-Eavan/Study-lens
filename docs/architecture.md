@@ -8,7 +8,7 @@
 | 시스템 | 실행 위치 | 기술 | 역할 |
 | --- | --- | --- | --- |
 | Edge | 노트북 (macOS, Intel) | Python 3.9, YOLOv5s(COCO 80), OpenCV, requests, imageio-ffmpeg | 노트북 내장 웹캠 입력, 객체 검출, 공부 상태 판단·시간 측정, 세션 전체 녹화, 결과 업로드 |
-| Service | 로컬 `127.0.0.1:8000` → PythonAnywhere `https://hoynola.pythonanywhere.com` | Django 4.2, DRF 3.16, SQLite | 인증, 세션 관리, 공부 기록·영상·이미지 저장, 웹 UI, 통계 |
+| Service | 로컬 `127.0.0.1:8000` → PythonAnywhere `https://hoyno.pythonanywhere.com` | Django 4.2, DRF 3.16, SQLite | 인증, 세션 관리, 공부 기록·영상·이미지 저장, 웹 UI, 통계 |
 | Client | 노트북의 Android 에뮬레이터 | Java 11, XML Layout, HttpURLConnection | 로그인, 공부 시작·종료, 실시간 상태, 기록·영상, 통계 |
 
 카메라는 **Edge만** 연다. Android·브라우저는 Edge가 서버에 올린 프레임/상태를 받아서 보여준다.
@@ -72,31 +72,41 @@ Android ─HTTP GET─> /api_root/Post/ (목록, 이미지 URL), GET/PUT /api_ro
 | GET/POST | `/accounts/login/`, POST `/accounts/logout/` | 2-1 | 웹 로그인·로그아웃 |
 | POST | `/post/<id>/delete/` | 2-2 | 웹 게시물 삭제 (본인 글) |
 
-**[설계]** (이름·필드는 구현 때 확정)
+**[현재] Phase 2 (F1)에서 추가 (2026-12-03)** — 모두 토큰·세션 인증, 본인 것만
+
+| Method | 경로 | 호출 | 설명 |
+| --- | --- | --- | --- |
+| POST | `/api_root/sessions/` | Android | 공부 시작 `{subject, title}` → 201 READY. 진행 중 세션이 있으면 409 + 그 세션 |
+| GET | `/api_root/sessions/`, `/api_root/sessions/<id>/` | Android·웹 | 목록·상세 (누적값, `timeline`, `study_ratio`, `edge_online`, `preview_url`, `post_id`) |
+| GET | `/api_root/sessions/active/` | Android | `{session|null, edge_online, camera_ok}` |
+| POST | `/api_root/sessions/<id>/stop/` | Android | READY→CANCELLED, RUNNING→STOPPING (Edge가 15초 이상 끊겨 있으면 서버가 DONE 처리, 공백은 측정 불가) |
+| POST | `/api_root/edge/poll/` | Edge (2초, 측정 없을 때) | Edge 접속·카메라 기록, 응답 `{session|null, settings}` |
+| POST | `/api_root/sessions/<id>/live/` | Edge (1초) | multipart: 상태·누적값·`timeline`(JSON)·`started_at`, 2초마다 `image`(미리보기). 응답 `{status, stop_requested}` |
+| POST | `/api_root/sessions/<id>/finish/` | Edge | 최종값 + `image`(대표 이미지) → DONE, 기록 게시물 1건 (재요청해도 1건) |
+| GET | `/api_root/sessions/<id>/preview/` | Android | 최신 미리보기 JPEG |
+| GET/PUT | `/api_root/settings/` | Android | `daily_goal_min`, `phone_threshold_sec`(3~120), `away_threshold_sec`(5~600), `phone_alert` |
+
+**[설계]** (F2·F3)
 
 | Method | 경로 | 요구조건 | 설명 |
 | --- | --- | --- | --- |
-| POST | `/api_root/sessions/` | F1·F2 | 공부 시작 (과목·제목) |
-| GET | `/api_root/sessions/active/` | F1 | Edge·Android가 현재 세션 조회 |
-| POST | `/api_root/sessions/<id>/live/` | F1 | Edge 상태·누적값·미리보기 |
-| POST | `/api_root/sessions/<id>/stop/` | F1·F2 | 공부 종료 요청 |
-| POST | `/api_root/sessions/<id>/upload/` | F2 | 영상·썸네일·구간·집계 (세션 UUID 멱등) |
-| GET/PUT/DELETE | `/api_root/sessions/`, `/api_root/sessions/<id>/` | F2 | 기록 목록(과목·날짜·검색)·상세·수정·삭제 |
+| POST | `/api_root/sessions/<id>/upload/` | F2 | 영상·썸네일 (세션 UUID 멱등, Range 지원 재생 뷰) |
+| PUT/DELETE | `/api_root/sessions/<id>/` | F2 | 기록 수정·삭제 |
 | GET | `/api_root/stats/?period=day|week|month&date=` | F3 | 통계 |
-| GET/PUT | `/api_root/settings/` | F1·F3 | 일일 목표, 휴대폰·자리 비움 판단 기준 |
 
 ## 5. 데이터 모델
 
 **[현재]** `Post`(author FK User, title, text, created_date, published_date, image, clip, clip_expired), `MonitorConfig`(pk=1 단일 행).
 
-**[설계]**
+**[현재] Phase 2** (`blog/models.py`, migration `0004`). F2에서 영상 필드 추가 예정
 
 | 모델 | 주요 필드 | 관계 |
 | --- | --- | --- |
-| `StudySession` | user, uuid(Edge 멱등 키), subject, title, status(READY/RUNNING/STOPPING/UPLOADING/DONE/FAILED), started_at, ended_at, 누적(study/phone/away/unavailable 초, phone/away 횟수, 최장 연속 공부), 현재 상태, 마지막 Edge 갱신, video, thumbnail | User 1:N |
-| `StateSegment` | session, state, start_sec, end_sec (영상 기준 경과 초) | Session 1:N (타임라인·이벤트 이동) |
-| `UserSettings` | daily_goal_min, phone_threshold_sec, away_threshold_sec, phone_alert | User 1:1 |
-| `Post` (기존) | + session(1:1, 선택) | 세션 종료 시 썸네일로 자동 게시 → Image Blog·이미지 API와 연결 |
+| `StudySession` | user, uuid, subject, title, status(READY/RUNNING/STOPPING/DONE/CANCELLED), created_at, started_at, ended_at, stop_requested_at, current_state, total/study/phone/away/unavailable_sec, phone_count, away_count, longest_study_sec, timeline(JSON `[[상태, 시작 초, 끝 초]]`), last_edge_update, preview, post(1:1) | User 1:N |
+| `UserSettings` | daily_goal_min(300), phone_threshold_sec(10), away_threshold_sec(30), phone_alert, edge_last_seen, camera_ok | User 1:1 |
+| `Post` (기존) | `StudySession.post`로 연결 | 세션 종료 시 대표 이미지로 자동 게시 → Image Blog·이미지 API(2-4)에 표시 |
+
+상태 판단 (Edge `studylens.StudyTracker`): 카메라 장애 → UNAVAILABLE 즉시 / 사람 30초 이상 없음 → AWAY / 사람 박스 안 휴대폰 10초 이상 → PHONE / 그 외 STUDYING. 확정 시 시작 시각 소급, 1.5초 미만 미검출 무시, 복귀 2초. 자세한 근거 `development-log.md` DEV-04.
 
 ## 6. 인증 [현재, Phase 1]
 
@@ -111,7 +121,8 @@ Android ─HTTP GET─> /api_root/Post/ (목록, 이미지 URL), GET/PUT /api_ro
 - 녹화: 640×480, 10 FPS, H.264(yuv420p, faststart), 오디오 없음, 목표 400 kbps → 약 3MB/분, 180MB/시간. 실측 후 조정하고 이유 기록.
 - **실제 경과 시간 기준 프레임 기록**: 추론은 약 6.8 FPS(BEFORE-01 실측)라 10 FPS 슬롯을 마지막 프레임으로 채워 영상 길이 = 세션 시간. 기존 `0.mp4`는 305초가 68.8초로 기록됨(BEFORE-04).
 - Edge 대기열: 업로드 전 영상·메타데이터를 디스크에 저장, 성공 시 삭제, 실패 시 보존·재시도.
-- PA 무료 512MB: 영상 보관 상한과 정리 정책 필요(Phase 1.5에서 실제 사용량·요청 크기 제한·Range 재생 확인).
+- PA 무료 512MB: 영상 보관 상한과 정리 정책 필요.
+- **Phase 1.5 실측 (T15-02·03)**: 58MB 업로드 성공(속도 편차 큼), PA 정적 서버는 Range 미지원(항상 200 전체) → 영상은 Range(206)를 처리하는 Django 뷰로 토큰·세션 인증 후 제공한다. `/media/` 정적 매핑은 이미지·썸네일용으로 유지.
 
 ## 8. 기존 시스템에서 바뀌는 부분 (5쪽 색 표시 대상)
 
@@ -130,3 +141,5 @@ Android ─HTTP GET─> /api_root/Post/ (목록, 이미지 URL), GET/PUT /api_ro
 | 서버→Edge 지시 | Edge polling | WebSocket/push: PA 무료에서 불가 |
 | 실시간 미리보기 | Edge가 저해상도 JPEG를 1~2초마다 덮어쓰기 업로드, 앱 polling | 영상 스트리밍(RTSP/WebSocket): PA 불가. 앱·브라우저 카메라 직접 사용: 지시서상 금지(카메라는 Edge만) |
 | 시간 계산 기준 | Edge의 실제 경과 시간(monotonic) | 프레임 수·Android 타이머: 처리 속도·앱 상태에 따라 오차 |
+| 영상 제공 | Range 지원 Django 뷰 (인증) | PA 정적 `/media/`: Range 미지원으로 위치 이동 불가(T15-03), 인증 없이 열림 |
+| PA 계정 | 새 무료 계정 `hoyno` | 기존 `hoynola` 교체: 공통평가 02 서비스가 사라지고 디스크를 나눠 씀 |
