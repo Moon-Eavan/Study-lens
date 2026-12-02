@@ -1,0 +1,77 @@
+{% extends 'blog/base.html' %}
+{# 추가(Phase 3, F2): 웹 공부 기록 상세. 영상은 인증 API(Range 지원)로 재생, 이벤트를 누르면 해당 위치로 이동 #}
+{% block title %}{{ session.title }} · StudyLens{% endblock %}
+{% block content %}
+    <article class="detail record-detail">
+        <a class="back-link" href="{% url 'record_list' %}">← 공부 기록</a>
+        <span class="subject-chip">{{ session.subject }}</span>
+        <h1 class="detail-title">{{ session.title }}</h1>
+        <p class="detail-meta">{{ session.started_at|date:"Y.m.d H:i" }}{% if session.ended_at %} – {{ session.ended_at|date:"H:i" }}{% endif %}</p>
+
+        {% if has_video %}
+            <video id="sessionVideo" src="{% url 'study-session-video-file' pk=session.pk %}" controls playsinline preload="metadata"
+                   {% if session.post and session.post.image %}poster="{{ session.post.image.url }}"{% endif %}></video>
+            <label class="speed">배속
+                <select id="speed">
+                    <option value="0.5">0.5×</option><option value="1" selected>1.0×</option>
+                    <option value="1.5">1.5×</option><option value="2">2.0×</option>
+                </select>
+            </label>
+        {% elif session.upload_status == 'EXPIRED' %}
+            <p class="clip-expired">보관 용량 정책으로 영상이 삭제되었어요. 측정 기록과 대표 이미지는 남아 있어요.</p>
+        {% else %}
+            <p class="clip-expired">영상 {% if session.upload_status == 'UPLOADING' %}업로드 중 ({{ session.upload_received|filesizeformat }} / {{ session.upload_size|filesizeformat }}){% else %}처리 중{% endif %} — 업로드가 끝나면 재생할 수 있어요.</p>
+        {% endif %}
+
+        <h2>세션 타임라인</h2>
+        <div class="timeline-bar">{% for seg in segments %}<span class="seg-{{ seg.state }}" style="width: {{ seg.width|floatformat:3 }}%"></span>{% endfor %}</div>
+        <p class="legend"><i class="seg-studying"></i>공부 중 <i class="seg-phone"></i>휴대폰 감지 <i class="seg-away"></i>자리 비움 <i class="seg-unavailable"></i>측정 불가</p>
+
+        <h2>감지 이벤트 <span class="count">{{ events|length }}</span></h2>
+        {% for e in events %}
+            <button type="button" class="event-row" data-start="{{ e.start }}">
+                <span class="event-time">{{ e.start|floatformat:0 }}초</span> <b>{{ e.label }}</b> · {{ e.length|floatformat:0 }}초 <small>선택하면 해당 위치로 이동</small>
+            </button>
+        {% empty %}
+            <p class="muted">휴대폰 감지·자리 비움 없이 공부했어요.</p>
+        {% endfor %}
+
+        <h2>공부 요약</h2>
+        <table class="summary-table">
+            <tr><th>순공부 시간</th><td>{{ session.study_sec|floatformat:0 }}초 ({{ session.study_ratio }}%)</td></tr>
+            <tr><th>전체 공부 시간</th><td>{{ session.total_sec|floatformat:0 }}초</td></tr>
+            <tr><th>휴대폰 감지</th><td>{{ session.phone_sec|floatformat:0 }}초 · {{ session.phone_count }}회</td></tr>
+            <tr><th>자리 비움</th><td>{{ session.away_sec|floatformat:0 }}초 · {{ session.away_count }}회</td></tr>
+            <tr><th>측정 불가</th><td>{{ session.unavailable_sec|floatformat:0 }}초</td></tr>
+            <tr><th>최장 연속 공부</th><td>{{ session.longest_study_sec|floatformat:0 }}초</td></tr>
+        </table>
+
+        {% if not session.is_active %}
+            <h2>기록 수정</h2>
+            <form method="POST" class="post-form record-edit">
+                {% csrf_token %}
+                <input type="text" name="subject" value="{{ session.subject }}" maxlength="50" required aria-label="과목">
+                <input type="text" name="title" value="{{ session.title }}" maxlength="200" required aria-label="제목">
+                <button type="submit" class="btn btn-outline">저장</button>
+            </form>
+            <form method="POST" action="{% url 'record_delete' pk=session.pk %}" onsubmit="return confirm('기록을 삭제할까요? 녹화 영상·대표 이미지·측정 기록이 모두 삭제됩니다.');">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-danger">기록 삭제</button>
+            </form>
+        {% endif %}
+    </article>
+    <script>
+        (function () {
+            var video = document.getElementById('sessionVideo');
+            var speed = document.getElementById('speed');
+            if (speed && video) speed.addEventListener('change', function () { video.playbackRate = parseFloat(speed.value); });
+            document.querySelectorAll('.event-row').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    if (!video) return;
+                    video.currentTime = parseFloat(btn.dataset.start);  // 녹화가 실제 시간 기준이라 영상 위치 = 세션 경과 초
+                    video.play();
+                });
+            });
+        })();
+    </script>
+{% endblock %}

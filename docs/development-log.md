@@ -148,3 +148,52 @@
 | 실측 | AFTER-01 (T2-05): 순공부 196초·휴대폰 58초(1회)·자리 비움 53초(1회), 2초 노출 미판정, 합계=전체 |
 | 남은 한계 | 사람 모양 물체(걸린 옷 등)가 `person`으로 0.5 이상 검출되면 자리 비움을 놓친다(TS-03, 이번에는 패딩을 치워 회피). 휴대폰을 사람 박스 앞에 들었는지만 보므로 화면 밖·책상 아래 사용은 놓치고, 사람 앞의 다른 물체(리모컨 등)는 사용으로 잡을 수 있음. YOLO는 집중도를 판단하지 못함(사람이 앉아 있으면 공부로 봄). 기준값(10초·30초)은 사용자 설정이며 세션 시작 때 적용(측정 중 변경은 다음 세션부터). 1초 보고 주기라 앱 표시가 최대 1~2초 늦음. 사람이 일어나 화면을 벗어나기까지의 시간은 공부로 계산됨(AFTER-01에서 약 10초) |
 | 커밋 | `b028ccd` (Edge·Service), `bac5930` (Client) — 사용자 |
+
+## DEV-05 — 2026-12-03 · Phase 3 F2 공부 세션 기반 전체 영상 자동 기록
+
+| 항목 | 내용 |
+| --- | --- |
+| 관련 | F2, 2-2(기록 관리), 2-4(영상 썸네일이 이미지 API에), 3-1·3-2(썸네일을 이미지 획득 API로) |
+| 기존 동작 | 이벤트 전후 약 6초 클립만 (5분 중 21.6%, BEFORE-01). upstream `0.mp4`는 305초가 68.8초로 기록(BEFORE-04). 업로드 실패 시 유실(BEFORE-03). 기록 수정·영상 위치 이동 없음 |
+| 변경된 동작 | 공부 시작~종료 전체를 실제 시간 기준(10fps)으로 녹화 → 종료 시 합치기·썸네일 → 측정 기록 게시 → 영상 1MB 조각 업로드(진행률, 실패 시 Edge 보존·15초 재시도, 앱에서 즉시 재시도) → 서버는 비공개 폴더에 저장, Range(206) 재생 → 앱·웹에서 재생·위치 이동·배속, 이벤트 선택 시 해당 위치 재생, 과목·날짜 필터·검색, 수정·삭제. 보관 상한 초과 시 오래된 영상부터 파일만 삭제 |
+
+### Edge (`Edge_System/yolov5/`)
+
+| 파일 | 위치 | 내용 |
+| --- | --- | --- |
+| `studyrecorder.py` | 신규 | `SessionRecorder` 32: 녹화 스레드가 `_write_until` 69에서 실제 경과 시간 × 10장이 될 때까지 최신 프레임을 기록(느린 구간은 반복). 3초 넘게 새 프레임이 없으면 검은 화면(`_frame` 61). 조각 MP4(fragmented)로 써서 비정상 종료에도 영상 보존. `finalize` 123: 조각을 세션 시각 순으로 합치고 공백은 검은 화면으로 채움(Edge 재시작 대응), `extract_thumbnail` 152 |
+| `studyupload.py` | 신규 | `UploadQueue` 41: `studylens_data/<uuid>/meta.json`(Git 제외)을 기준으로 1MB 조각 업로드(`_upload` 80), 서버가 알려준 위치부터 이어서, 409면 위치 재동기화, 실패 시 원본 보존·15초 뒤 재시도, 완료 후 Edge 사본 삭제. `retry_now` 50 |
+| `studylens.py` | 243, 253, 319–370, 422– | 프레임을 녹화기에 전달, 화면에 `REC 경과시간 상태 시각` 표시(영상 위치 = 세션 시각 확인용). `_start_recording` 319(재시작 시 다음 조각), `_finalize_video` 333(대표 이미지 = 가장 긴 공부 구간 가운데), `_recover_orphans` 353(Edge가 꺼진 사이 끝난 세션 녹화 복구), `_finish` 422(녹화 종료→합치기→측정 기록 게시→업로드 대기열) |
+| `test_studyrecorder.py` | 신규 | 녹화 테스트 3개 (T3-01) |
+
+### Service (`Service_System/`)
+
+| 파일 | 위치 | 내용 |
+| --- | --- | --- |
+| `blog/models.py` | 106–113 | `StudySession`에 업로드 상태(NONE/UPLOADING/DONE/EXPIRED)·크기·받은 크기·재시도 요청·영상 경로·길이 (migration `0005_session_video`) |
+| `blog/video.py` | 신규 | `init_upload` 39, `append_chunk` 55(offset이 맞을 때만), `complete_upload` 68(크기 확인 후 이동), `enforce_video_storage_limit` 97(`VIDEO_STORAGE_LIMIT_MB`, 기본 300), `range_response` 115(`bytes=a-b`, `a-`(최대 2MB), `-n`, 416) |
+| `blog/views.py` | 117–160, 239–303, 334, 421–470 | 목록 필터(과목·한국 날짜·검색), 수정 시 게시물 제목 동기화, 삭제(측정 중 409, 영상·게시물·파일 함께), 영상 API 5개, Edge poll에 재시도 목록, 웹 `record_list`·`record_detail`·`record_delete` |
+| `blog/serializers.py` | — | `upload_progress`, `upload_stalled`(30초 정체 / 종료 후 2분 미시작), `video_url`, `thumbnail_url`(이미지 획득 API) |
+| `mysite/settings.py` | — | `PRIVATE_MEDIA_ROOT`(공개 `/media/` 밖), `VIDEO_STORAGE_LIMIT_MB` |
+| 템플릿·CSS | `record_list.html`, `record_detail.html`, `base.html` | 웹 기록 목록·상세(영상·배속·타임라인·이벤트 이동·수정·삭제). 디자인은 Phase 5 |
+| `blog/tests.py` | — | F2 테스트 18개 → 111개 |
+| `.gitignore` | — | `Service_System/private_media/`, `Edge_System/yolov5/studylens_data/` (본인 얼굴 영상) |
+
+### Client (`Client_System/app/src/main/`)
+
+| 파일 | 내용 |
+| --- | --- |
+| `study/RecordsActivity.java`, `activity_records.xml`, `item_record.xml` | 신규 (Figma Records): 서버 필터·검색, 실제 합계 요약, 썸네일(이미지 획득 API), 업로드 상태 표시 |
+| `study/RecordDetailActivity.java`, `activity_record_detail.xml`, `item_event.xml`, `dialog_edit_record.xml` | 신규 (Figma RecordDetail): `VideoView.setVideoURI(uri, 토큰 헤더)`, 재생·위치 이동·배속(0.5~2×, `setPlaybackParams`), 타임라인·이벤트(누르면 `seekTo(시작 초)`), 업로드 진행·재시도, 수정(PUT)·삭제(DELETE, 확인) |
+| `study/SessionResultActivity.java`, `activity_session_result.xml` | 영상 업로드 카드(진행률·지연·재시도, 2초 갱신), "공부 기록 확인" → 해당 기록 상세 |
+| `study/UploadStatus.java`, `TimeFormat.java` | 업로드 상태 문구, 날짜·재생 시간 형식 |
+| `MainActivity`, `activity_main.xml`, `AndroidManifest.xml` | "공부 기록 (영상)" 버튼, 화면 2개 등록 |
+
+| 항목 | 내용 |
+| --- | --- |
+| 녹화 설정 변경 | 640×480 → **640×360**: 웹캠이 1280×720(16:9)이라 4:3으로 줄이면 화면이 찌그러짐. 10fps·H.264·오디오 없음·400kbps는 유지 (실측 39초 2.1MB ≈ 433kbps) |
+| 기존 코드와 새 코드 | 재사용: 이전 과제 `cliprecorder.py`의 imageio H.264 방식(코드는 새로 작성), `clip_storage.py`의 "오래된 것부터 파일만 삭제" 정책 아이디어, `signals.py` 파일 정리 방식. 새로 작성: 위 신규 파일 전부 |
+| 검토한 대안 | (1) 영상을 요청 1번에 업로드: PA 요청 시간 제한·진행률 표시 불가·끊기면 처음부터 → 조각 업로드. (2) `/media/` 정적 URL로 재생: Range 미지원(T15-03)으로 위치 이동 불가, 인증 없이 열림 → Django Range 뷰. (3) 추론 프레임만 그대로 기록: 6.8fps라 길이가 실제와 다름(BEFORE-04) → 시간 기준 반복 기록. (4) 휴대폰 감지 구간만 저장: 지시서상 금지(전체 영상이 핵심) |
+| 테스트 | T3-01~T3-06 |
+| 남은 한계 | 영상 파일은 Edge에서 합칠 때까지 업로드되지 않음(측정 중 실시간 업로드 아님). Edge 두 개가 같은 대기열 폴더를 쓰면 둘 다 업로드를 시도(서버가 offset·완료 1회로 중복 저장은 막음). 512MB 무료 계정이라 보관 상한(기본 300MB) 초과 시 오래된 영상 삭제. 영상에 박스는 detect.py가 화면 표시(view_img) 모드일 때만 그려짐(웹캠 실행은 표시됨) |
+| 커밋 | (사용자 커밋 후 기입) |

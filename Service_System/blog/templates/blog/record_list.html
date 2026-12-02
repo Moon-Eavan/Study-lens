@@ -1,0 +1,33 @@
+{% extends 'blog/base.html' %}
+{# 추가(Phase 3, F2): 웹 공부 기록 목록. 과목·날짜 필터와 검색은 서버에서 처리 #}
+{% block title %}공부 기록 · StudyLens{% endblock %}
+{% block content %}
+    <section class="records">
+        <h1 class="section-title">공부 기록 <span class="count">{{ sessions|length }}</span></h1>
+        <p class="muted">측정한 공부 시간과 전체 녹화 영상을 확인하세요</p>
+        <form method="GET" class="record-filter">
+            <input type="search" name="q" value="{{ q }}" placeholder="공부 제목 또는 과목 검색">
+            <input type="date" name="date" value="{{ date }}" aria-label="날짜 필터">
+            <select name="subject" aria-label="과목 필터">
+                <option value="">전체 과목</option>
+                {% for s in subjects %}<option value="{{ s }}"{% if s == subject %} selected{% endif %}>{{ s }}</option>{% endfor %}
+            </select>
+            <button type="submit" class="btn btn-primary">적용</button>
+            <a class="btn btn-ghost" href="{% url 'record_list' %}">필터 초기화</a>
+        </form>
+        {% for s in sessions %}
+            <a class="record-row" href="{% url 'record_detail' pk=s.pk %}">
+                <span class="record-thumb">{% if s.post and s.post.image %}<img src="{{ s.post.image.url }}" alt="공부 녹화 영상 썸네일">{% endif %}</span>
+                <span class="record-main">
+                    <span class="subject-chip">{{ s.subject }}</span>
+                    <span class="upload-label upload-{{ s.upload_status|lower }}">{% if s.status != 'DONE' %}측정 중{% elif s.upload_status == 'DONE' %}✓ 업로드 완료{% elif s.upload_status == 'UPLOADING' %}업로드 중{% elif s.upload_status == 'EXPIRED' %}영상 만료{% else %}영상 처리 중{% endif %}</span>
+                    <strong>{{ s.title }}</strong>
+                    <small>{{ s.started_at|date:"n월 j일 H:i" }}{% if s.ended_at %}–{{ s.ended_at|date:"H:i" }}{% endif %}</small>
+                </span>
+                <span class="record-metric"><small>순공부</small><b>{{ s.study_sec|floatformat:0 }}초</b><em>{{ s.study_ratio }}%</em></span>
+            </a>
+        {% empty %}
+            <div class="empty-state">조건에 맞는 공부 기록이 없어요. 검색어나 필터를 바꿔 보세요.</div>
+        {% endfor %}
+    </section>
+{% endblock %}

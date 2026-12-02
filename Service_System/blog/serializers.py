@@ -84,13 +84,20 @@ class StudySessionSerializer(serializers.ModelSerializer):
     edge_online = serializers.SerializerMethodField()
     preview_url = serializers.SerializerMethodField()
     post_id = serializers.IntegerField(read_only=True)
+    # 추가(Phase 3, F2): 영상·업로드 상태
+    upload_progress = serializers.SerializerMethodField()
+    upload_stalled = serializers.SerializerMethodField()
+    video_url = serializers.SerializerMethodField()
+    thumbnail_url = serializers.SerializerMethodField()
 
     class Meta:
         model = StudySession
         fields = ['id', 'uuid', 'subject', 'title', 'status', 'created_at', 'started_at', 'ended_at',
                   'current_state', 'total_sec', 'study_sec', 'phone_sec', 'away_sec', 'unavailable_sec',
                   'phone_count', 'away_count', 'longest_study_sec', 'study_ratio', 'timeline',
-                  'last_edge_update', 'edge_online', 'preview_url', 'post_id']
+                  'last_edge_update', 'edge_online', 'preview_url', 'post_id',
+                  'upload_status', 'upload_size', 'upload_received', 'upload_progress', 'upload_stalled',
+                  'video_url', 'video_size', 'video_duration_sec', 'thumbnail_url']
         read_only_fields = [f for f in fields if f not in ('subject', 'title')]
 
     def validate_subject(self, value):
@@ -108,6 +115,34 @@ class StudySessionSerializer(serializers.ModelSerializer):
     def get_edge_online(self, obj):
         from .study import edge_online
         return edge_online(obj.last_edge_update)
+
+    def _absolute(self, path):
+        request = self.context.get('request')
+        return request.build_absolute_uri(path) if request else path
+
+    def get_upload_progress(self, obj):
+        if obj.upload_status in (StudySession.UPLOAD_DONE, StudySession.UPLOAD_EXPIRED):
+            return 100.0
+        return round(obj.upload_received / obj.upload_size * 100, 1) if obj.upload_size else 0.0
+
+    def get_upload_stalled(self, obj):
+        """업로드가 30초 넘게 진행되지 않거나, 종료 후 2분이 지나도 업로드가 시작되지 않으면 True (앱이 재시도 안내)."""
+        now = timezone.now()
+        if obj.upload_status == StudySession.UPLOAD_UPLOADING and obj.upload_updated_at:
+            return now - obj.upload_updated_at > timedelta(seconds=30)
+        if obj.status == StudySession.DONE and obj.upload_status == StudySession.UPLOAD_NONE and obj.ended_at:
+            return now - obj.ended_at > timedelta(seconds=120)
+        return False
+
+    def get_video_url(self, obj):
+        if obj.upload_status != StudySession.UPLOAD_DONE:
+            return None
+        return self._absolute(reverse('study-session-video-file', args=[obj.pk]))
+
+    def get_thumbnail_url(self, obj):
+        if not obj.post_id or not obj.post or not obj.post.image:
+            return None
+        return self._absolute(reverse('images-file', args=[obj.post_id]))
 
     def get_preview_url(self, obj):
         if not obj.preview:

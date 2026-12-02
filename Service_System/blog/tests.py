@@ -911,3 +911,260 @@ class UserSettingsApiTests(APITestCase):
         bad = self.client.put(self.URL, {'daily_goal_min': 240, 'phone_threshold_sec': 1,
                                          'away_threshold_sec': 60, 'phone_alert': True}, format='json')
         self.assertEqual(bad.status_code, status.HTTP_400_BAD_REQUEST)
+
+
+# ---------------------------------------------------------------------------
+# 추가(Phase 3, F2): 세션 영상 조각 업로드·Range 재생·보관 정책·기록 관리
+# ---------------------------------------------------------------------------
+
+TEST_PRIVATE_ROOT = tempfile.mkdtemp(prefix='studylens_test_private_')
+VIDEO_BYTES = bytes(range(256)) * 40  # 10,240바이트 가짜 영상 (서버는 내용을 해석하지 않음)
+
+
+@override_settings(MEDIA_ROOT=TEST_MEDIA_ROOT, PRIVATE_MEDIA_ROOT=TEST_PRIVATE_ROOT)
+class SessionVideoTests(APITestCase):
+    URL = '/api_root/sessions/'
+
+    @classmethod
+    def setUpTestData(cls):
+        User = get_user_model()
+        cls.user = User.objects.create_user(username='video_user', password='unused-pw')
+        cls.other = User.objects.create_user(username='video_other', password='unused-pw')
+        cls.token = Token.objects.create(user=cls.user)
+        cls.other_token = Token.objects.create(user=cls.other)
+
+    def setUp(self):
+        self.client.credentials(HTTP_AUTHORIZATION='Token ' + self.token.key)
+
+    def finished_session(self, subject='자료구조', title='F2 영상 3591'):
+        pk = self.client.post(self.URL, {'subject': subject, 'title': title}, format='json').data['id']
+        final = report(state='')
+        payload = {k: (json.dumps(v) if isinstance(v, list) else v) for k, v in final.items()}
+        payload['image'] = make_jpeg('end.jpg')
+        self.client.post(f'{self.URL}{pk}/finish/', payload, format='multipart')
+        return pk
+
+    def chunk(self, pk, offset, data):
+        return self.client.post(f'{self.URL}{pk}/video/chunk/',
+                                {'offset': offset, 'chunk': SimpleUploadedFile('c.bin', data)}, format='multipart')
+
+    def upload_all(self, pk, data=VIDEO_BYTES, chunk_size=4096, duration=100.0):
+        self.assertEqual(self.client.post(f'{self.URL}{pk}/video/init/', {'size': len(data)}, format='json').data['received'], 0)
+        for offset in range(0, len(data), chunk_size):
+            self.assertEqual(self.chunk(pk, offset, data[offset:offset + chunk_size]).status_code, 200)
+        return self.client.post(f'{self.URL}{pk}/video/complete/',
+                                {'duration_sec': duration, 'image': make_jpeg('thumb.jpg')}, format='multipart')
+
+    # --- 조각 업로드 ---
+    def test_chunked_upload_completes_and_reports_progress(self):
+        pk = self.finished_session()
+        self.assertEqual(self.client.get(f'{self.URL}{pk}/').data['upload_status'], 'NONE')
+        self.client.post(f'{self.URL}{pk}/video/init/', {'size': len(VIDEO_BYTES)}, format='json')
+        self.chunk(pk, 0, VIDEO_BYTES[:4096])
+        mid = self.client.get(f'{self.URL}{pk}/').data
+        self.assertEqual(mid['upload_status'], 'UPLOADING')
+        self.assertEqual(mid['upload_progress'], 40.0)
+        self.assertIsNone(mid['video_url'])
+        for offset in range(4096, len(VIDEO_BYTES), 4096):
+            self.chunk(pk, offset, VIDEO_BYTES[offset:offset + 4096])
+        done = self.client.post(f'{self.URL}{pk}/video/complete/', {'duration_sec': 100.0}, format='multipart').data
+        self.assertEqual(done['upload_status'], 'DONE')
+        self.assertEqual(done['upload_progress'], 100.0)
+        self.assertEqual(done['video_size'], len(VIDEO_BYTES))
+        self.assertTrue(done['video_url'].endswith(f'/api_root/sessions/{pk}/video/'))
+        session = StudySession.objects.get(pk=pk)
+        self.assertTrue(os.path.exists(os.path.join(TEST_PRIVATE_ROOT, session.video_path)))
+        self.assertFalse(session.video_path.startswith('/'))
+
+    def test_misaligned_or_duplicate_chunk_returns_409_with_received(self):
+        pk = self.finished_session()
+        self.client.post(f'{self.URL}{pk}/video/init/', {'size': len(VIDEO_BYTES)}, format='json')
+        self.chunk(pk, 0, VIDEO_BYTES[:4096])
+        duplicate = self.chunk(pk, 0, VIDEO_BYTES[:4096])  # 재전송된 같은 조각
+        self.assertEqual(duplicate.status_code, status.HTTP_409_CONFLICT)
+        self.assertEqual(duplicate.data['received'], 4096)
+        gap = self.chunk(pk, 8192, VIDEO_BYTES[8192:])
+        self.assertEqual(gap.status_code, status.HTTP_409_CONFLICT)
+        self.assertEqual(StudySession.objects.get(pk=pk).upload_received, 4096)
+
+    def test_resume_after_interruption_continues_from_received(self):
+        pk = self.finished_session()
+        self.client.post(f'{self.URL}{pk}/video/init/', {'size': len(VIDEO_BYTES)}, format='json')
+        self.chunk(pk, 0, VIDEO_BYTES[:4096])
+        # Edge 재시작 → 다시 init하면 받은 곳부터
+        resumed = self.client.post(f'{self.URL}{pk}/video/init/', {'size': len(VIDEO_BYTES)}, format='json')
+        self.assertEqual(resumed.data['received'], 4096)
+        self.chunk(pk, 4096, VIDEO_BYTES[4096:])
+        self.assertEqual(self.client.post(f'{self.URL}{pk}/video/complete/', {}, format='multipart').status_code, 200)
+        path = os.path.join(TEST_PRIVATE_ROOT, StudySession.objects.get(pk=pk).video_path)
+        with open(path, 'rb') as f:
+            self.assertEqual(f.read(), VIDEO_BYTES)
+
+    def test_complete_before_all_bytes_returns_409(self):
+        pk = self.finished_session()
+        self.client.post(f'{self.URL}{pk}/video/init/', {'size': len(VIDEO_BYTES)}, format='json')
+        self.chunk(pk, 0, VIDEO_BYTES[:4096])
+        response = self.client.post(f'{self.URL}{pk}/video/complete/', {}, format='multipart')
+        self.assertEqual(response.status_code, status.HTTP_409_CONFLICT)
+        self.assertEqual(StudySession.objects.get(pk=pk).upload_status, 'UPLOADING')
+
+    def test_complete_is_idempotent_and_replaces_thumbnail(self):
+        pk = self.finished_session()
+        old_image = StudySession.objects.get(pk=pk).post.image.name
+        self.assertEqual(self.upload_all(pk).status_code, 200)
+        post = StudySession.objects.get(pk=pk).post
+        self.assertNotEqual(post.image.name, old_image)  # 영상에서 뽑은 썸네일로 교체
+        again = self.client.post(f'{self.URL}{pk}/video/complete/', {}, format='multipart')
+        self.assertEqual(again.status_code, 200)
+        self.assertEqual(Post.objects.filter(author=self.user).count(), 1)  # 세션당 게시물 1건 유지
+        self.assertTrue(self.client.get(f'{self.URL}{pk}/').data['thumbnail_url'].endswith(f'/api_root/images/{post.pk}/file/'))
+
+    # --- Range 재생 ---
+    def test_video_supports_range_requests(self):
+        pk = self.finished_session()
+        self.upload_all(pk)
+        url = f'{self.URL}{pk}/video/'
+        partial = self.client.get(url, HTTP_RANGE='bytes=100-199')
+        self.assertEqual(partial.status_code, 206)
+        self.assertEqual(partial['Content-Range'], f'bytes 100-199/{len(VIDEO_BYTES)}')
+        self.assertEqual(partial.content, VIDEO_BYTES[100:200])
+        tail = self.client.get(url, HTTP_RANGE='bytes=-24')
+        self.assertEqual(tail.content, VIDEO_BYTES[-24:])
+        open_ended = self.client.get(url, HTTP_RANGE='bytes=10000-')
+        self.assertEqual(open_ended.status_code, 206)
+        self.assertEqual(open_ended.content, VIDEO_BYTES[10000:])
+        full = self.client.get(url)
+        self.assertEqual(full.status_code, 200)
+        self.assertEqual(full['Accept-Ranges'], 'bytes')
+        self.assertEqual(b''.join(full.streaming_content), VIDEO_BYTES)
+        self.assertEqual(self.client.get(url, HTTP_RANGE=f'bytes={len(VIDEO_BYTES)}-').status_code, 416)
+
+    def test_video_is_private(self):
+        pk = self.finished_session()
+        self.upload_all(pk)
+        self.client.credentials(HTTP_AUTHORIZATION='Token ' + self.other_token.key)
+        self.assertEqual(self.client.get(f'{self.URL}{pk}/video/').status_code, 404)
+        self.assertEqual(self.client.post(f'{self.URL}{pk}/video/init/', {'size': 10}, format='json').status_code, 404)
+        self.client.credentials()
+        self.assertEqual(self.client.get(f'{self.URL}{pk}/video/').status_code, 401)
+
+    # --- 보관 정책 ---
+    @override_settings(VIDEO_STORAGE_LIMIT_MB=15000 / (1024 * 1024))
+    def test_storage_limit_expires_oldest_videos(self):
+        first = self.finished_session(title='첫 번째')
+        self.upload_all(first)
+        second = self.finished_session(title='두 번째')
+        self.upload_all(second)  # 10,240 × 2 = 20,480 > 15,000 → 오래된 첫 번째 만료
+        old = StudySession.objects.get(pk=first)
+        self.assertEqual(old.upload_status, 'EXPIRED')
+        self.assertIsNotNone(old.post)  # 기록·썸네일 유지
+        self.assertEqual(self.client.get(f'{self.URL}{first}/video/').status_code, 404)
+        self.assertEqual(StudySession.objects.get(pk=second).upload_status, 'DONE')
+
+    # --- 기록 관리 ---
+    def test_edit_title_and_subject_updates_post_title_only(self):
+        pk = self.finished_session()
+        response = self.client.put(f'{self.URL}{pk}/', {'subject': '운영체제', 'title': '수정한 제목 3591',
+                                                         'study_sec': 1}, format='json')
+        self.assertEqual(response.status_code, 200)
+        session = StudySession.objects.get(pk=pk)
+        self.assertEqual((session.subject, session.title), ('운영체제', '수정한 제목 3591'))
+        self.assertEqual(session.study_sec, 70.0)  # 측정값은 수정 불가
+        self.assertEqual(session.post.title, '[운영체제] 수정한 제목 3591')
+
+    def test_delete_removes_session_post_and_files(self):
+        pk = self.finished_session()
+        self.upload_all(pk)
+        session = StudySession.objects.get(pk=pk)
+        video_file = os.path.join(TEST_PRIVATE_ROOT, session.video_path)
+        image_file = session.post.image.path
+        self.assertEqual(self.client.delete(f'{self.URL}{pk}/').status_code, 204)
+        self.assertFalse(StudySession.objects.filter(pk=pk).exists())
+        self.assertFalse(Post.objects.filter(author=self.user).exists())
+        self.assertFalse(os.path.exists(video_file))
+        self.assertFalse(os.path.exists(image_file))
+
+    def test_cannot_delete_active_session_or_others(self):
+        pk = self.client.post(self.URL, {'subject': 's', 'title': 't'}, format='json').data['id']
+        self.assertEqual(self.client.delete(f'{self.URL}{pk}/').status_code, status.HTTP_409_CONFLICT)
+        self.client.post(f'{self.URL}{pk}/stop/')
+        self.client.credentials(HTTP_AUTHORIZATION='Token ' + self.other_token.key)
+        self.assertEqual(self.client.delete(f'{self.URL}{pk}/').status_code, 404)
+
+    def test_list_filters_by_subject_date_and_query_and_hides_cancelled(self):
+        a = self.finished_session(subject='자료구조', title='트리 복습 3591')
+        b = self.finished_session(subject='운영체제', title='스케줄링 3591')
+        cancelled = self.client.post(self.URL, {'subject': '자료구조', 'title': '취소'}, format='json').data['id']
+        self.client.post(f'{self.URL}{cancelled}/stop/')
+        ids = lambda params: [item['id'] for item in self.client.get(self.URL, params).data]
+        self.assertEqual(set(ids({})), {a, b})
+        self.assertEqual(ids({'subject': '운영체제'}), [b])
+        self.assertEqual(ids({'q': '트리'}), [a])
+        from zoneinfo import ZoneInfo
+        today = timezone.now().astimezone(ZoneInfo('Asia/Seoul')).date().isoformat()
+        self.assertEqual(set(ids({'date': today})), {a, b})
+        self.assertEqual(ids({'date': '2000-01-01'}), [])
+        self.assertEqual(ids({'date': 'not-a-date'}), [])
+
+    def test_retry_request_is_delivered_to_edge_poll(self):
+        pk = self.finished_session()
+        session = StudySession.objects.get(pk=pk)
+        self.assertEqual(self.client.post('/api_root/edge/poll/', {}, format='json').data['retry_uploads'], [])
+        self.client.post(f'{self.URL}{pk}/video/retry/')
+        self.assertEqual(self.client.post('/api_root/edge/poll/', {}, format='json').data['retry_uploads'], [session.uuid.hex])
+        self.upload_all(pk)
+        self.assertEqual(self.client.post('/api_root/edge/poll/', {}, format='json').data['retry_uploads'], [])
+
+    def test_upload_stalled_flags(self):
+        pk = self.finished_session()
+        StudySession.objects.filter(pk=pk).update(ended_at=timezone.now() - timedelta(seconds=200))
+        self.assertTrue(self.client.get(f'{self.URL}{pk}/').data['upload_stalled'])  # 종료 후 업로드 시작 안 됨
+        self.client.post(f'{self.URL}{pk}/video/init/', {'size': len(VIDEO_BYTES)}, format='json')
+        self.assertFalse(self.client.get(f'{self.URL}{pk}/').data['upload_stalled'])
+        StudySession.objects.filter(pk=pk).update(upload_updated_at=timezone.now() - timedelta(seconds=40))
+        self.assertTrue(self.client.get(f'{self.URL}{pk}/').data['upload_stalled'])  # 업로드 멈춤
+
+
+@override_settings(MEDIA_ROOT=TEST_MEDIA_ROOT, PRIVATE_MEDIA_ROOT=TEST_PRIVATE_ROOT)
+class RecordWebTests(TestCase):
+    """추가(Phase 3, F2): 웹 공부 기록 목록·상세·수정·삭제."""
+
+    @classmethod
+    def setUpTestData(cls):
+        User = get_user_model()
+        cls.user = User.objects.create_user(username='web_record_user', password='pw-3591-web')
+        cls.other = User.objects.create_user(username='web_record_other', password='pw-3591-web')
+        cls.session = StudySession.objects.create(
+            user=cls.user, subject='자료구조', title='웹 기록 3591', status=StudySession.DONE,
+            total_sec=100, study_sec=70, phone_sec=20, away_sec=10, phone_count=1, away_count=1,
+            longest_study_sec=40, timeline=[['STUDYING', 0, 30], ['PHONE', 30, 50], ['STUDYING', 50, 90], ['AWAY', 90, 100]])
+        cls.others = StudySession.objects.create(user=cls.other, subject='남의 과목', title='남의 기록', status=StudySession.DONE)
+
+    def setUp(self):
+        self.client.login(username='web_record_user', password='pw-3591-web')
+
+    def test_list_shows_only_own_records_and_filters(self):
+        response = self.client.get(reverse('record_list'))
+        self.assertContains(response, '웹 기록 3591')
+        self.assertNotContains(response, '남의 기록')
+        self.assertNotContains(self.client.get(reverse('record_list'), {'subject': '운영체제'}), '웹 기록 3591')
+        self.assertContains(self.client.get(reverse('record_list'), {'q': '웹 기록'}), '웹 기록 3591')
+
+    def test_detail_shows_events_with_seek_positions(self):
+        response = self.client.get(reverse('record_detail', args=[self.session.pk]))
+        self.assertContains(response, 'data-start="30')   # 휴대폰 감지 30초
+        self.assertContains(response, 'data-start="90')   # 자리 비움 90초
+        self.assertContains(response, '감지 이벤트 <span class="count">2</span>', html=False)
+        self.assertNotContains(response, '<video')         # 아직 영상 없음
+        self.assertEqual(self.client.get(reverse('record_detail', args=[self.others.pk])).status_code, 404)
+
+    def test_edit_and_delete(self):
+        self.client.post(reverse('record_detail', args=[self.session.pk]), {'subject': '운영체제', 'title': '고친 제목 3591'})
+        self.session.refresh_from_db()
+        self.assertEqual(self.session.title, '고친 제목 3591')
+        self.client.post(reverse('record_delete', args=[self.session.pk]))
+        self.assertFalse(StudySession.objects.filter(pk=self.session.pk).exists())
+
+    def test_anonymous_redirects_to_login(self):
+        self.client.logout()
+        self.assertEqual(self.client.get(reverse('record_list')).status_code, 302)

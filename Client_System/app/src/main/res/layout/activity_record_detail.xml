@@ -1,0 +1,304 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 추가(Phase 3, F2): 공부 기록 상세 (Figma RecordDetail, 모바일 전체 화면)
+     전체 영상 재생(위치 이동·배속), 상태 타임라인, 감지 이벤트 → 해당 위치 재생, 수정·삭제.
+     Figma와 다른 점: 예시 이미지 대신 실제 녹화 영상, 고정 이벤트 대신 서버 타임라인에서 만든 이벤트 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/sl_surface"
+    android:fitsSystemWindows="true"
+    android:orientation="vertical">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="52dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="8dp"
+        android:paddingEnd="8dp">
+
+        <TextView
+            android:id="@+id/btnClose"
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:gravity="center"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp"
+            android:text="✕  닫기"
+            android:textColor="@color/sl_muted"
+            android:textSize="13sp" />
+
+        <View
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1" />
+
+        <TextView
+            android:id="@+id/btnMenu"
+            android:layout_width="44dp"
+            android:layout_height="40dp"
+            android:background="@drawable/sl_card"
+            android:contentDescription="더 보기"
+            android:gravity="center"
+            android:text="⋯"
+            android:textColor="@color/sl_ink"
+            android:textSize="18sp" />
+    </LinearLayout>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="@color/sl_line" />
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <TextView
+                android:id="@+id/textSubject"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/sl_pill"
+                android:backgroundTint="@color/sl_blue_soft"
+                android:paddingStart="8dp"
+                android:paddingTop="3dp"
+                android:paddingEnd="8dp"
+                android:paddingBottom="3dp"
+                android:textColor="@color/sl_blue"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/textTitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:textColor="@color/sl_ink"
+                android:textSize="20sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/textDate"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:textColor="@color/sl_muted"
+                android:textSize="12sp" />
+
+            <!-- 영상 -->
+            <FrameLayout
+                android:id="@+id/videoFrame"
+                android:layout_width="match_parent"
+                android:layout_height="200dp"
+                android:layout_marginTop="16dp"
+                android:background="@drawable/sl_preview_bg">
+
+                <VideoView
+                    android:id="@+id/videoView"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:layout_gravity="center" />
+
+                <LinearLayout
+                    android:id="@+id/layoutVideoMessage"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:background="#FF111A2B"
+                    android:gravity="center"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <TextView
+                        android:id="@+id/textVideoMessage"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:text="영상을 불러오는 중이에요"
+                        android:textColor="#FFB7C1D1"
+                        android:textSize="13sp" />
+
+                    <ProgressBar
+                        android:id="@+id/progressUpload"
+                        style="?android:attr/progressBarStyleHorizontal"
+                        android:layout_width="180dp"
+                        android:layout_height="6dp"
+                        android:layout_marginTop="10dp"
+                        android:max="1000"
+                        android:progressTint="@color/sl_blue"
+                        android:visibility="gone" />
+
+                    <TextView
+                        android:id="@+id/btnRetryUpload"
+                        android:layout_width="wrap_content"
+                        android:layout_height="36dp"
+                        android:layout_marginTop="12dp"
+                        android:background="@drawable/sl_card"
+                        android:gravity="center"
+                        android:paddingStart="14dp"
+                        android:paddingEnd="14dp"
+                        android:text="↻  업로드 재시도"
+                        android:textColor="@color/sl_ink"
+                        android:textSize="12sp"
+                        android:visibility="gone" />
+                </LinearLayout>
+            </FrameLayout>
+
+            <!-- 재생 컨트롤 (Figma .video-controls) -->
+            <LinearLayout
+                android:id="@+id/layoutControls"
+                android:layout_width="match_parent"
+                android:layout_height="44dp"
+                android:background="#FF101827"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp">
+
+                <TextView
+                    android:id="@+id/btnPlay"
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:gravity="center"
+                    android:text="▶"
+                    android:textColor="#FFFFFFFF"
+                    android:textSize="16sp" />
+
+                <TextView
+                    android:id="@+id/textPosition"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="00:00 / 00:00"
+                    android:textColor="#FFFFFFFF"
+                    android:textSize="11sp" />
+
+                <SeekBar
+                    android:id="@+id/seekBar"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:progressTint="#FFFFFFFF"
+                    android:thumbTint="#FFFFFFFF" />
+
+                <TextView
+                    android:id="@+id/btnSpeed"
+                    android:layout_width="wrap_content"
+                    android:layout_height="36dp"
+                    android:gravity="center"
+                    android:paddingStart="6dp"
+                    android:paddingEnd="6dp"
+                    android:text="1.0×"
+                    android:textColor="#FFFFFFFF"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <!-- 세션 타임라인 -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                android:text="세션 타임라인"
+                android:textColor="@color/sl_ink"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <com.example.photoviewer.study.TimelineView
+                android:id="@+id/timelineView"
+                android:layout_width="match_parent"
+                android:layout_height="16dp"
+                android:layout_marginTop="10dp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="5dp"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/textTimelineStart"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:textColor="@color/sl_muted"
+                    android:textSize="10sp" />
+
+                <TextView
+                    android:id="@+id/textTimelineEnd"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textColor="@color/sl_muted"
+                    android:textSize="10sp" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/textEventsTitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                android:text="감지 이벤트"
+                android:textColor="@color/sl_ink"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <LinearLayout
+                android:id="@+id/layoutEvents"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+
+            <!-- 공부 요약 (Figma .detail-summary) -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                android:background="@drawable/sl_card"
+                android:orientation="vertical"
+                android:paddingTop="8dp"
+                android:paddingBottom="8dp">
+
+                <TextView
+                    android:id="@+id/textSummaryStudy"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_margin="12dp"
+                    android:background="@drawable/sl_pill"
+                    android:backgroundTint="@color/sl_blue_soft"
+                    android:padding="12dp"
+                    android:textColor="@color/sl_ink"
+                    android:textSize="13sp" />
+
+                <LinearLayout style="@style/StudyLens.ResultRow">
+                    <TextView style="@style/StudyLens.ResultLabel" android:text="전체 공부 시간" />
+                    <TextView android:id="@+id/textSumTotal" style="@style/StudyLens.ResultValue" />
+                </LinearLayout>
+
+                <LinearLayout style="@style/StudyLens.ResultRow">
+                    <TextView style="@style/StudyLens.ResultLabel" android:text="휴대폰 감지" />
+                    <TextView android:id="@+id/textSumPhone" style="@style/StudyLens.ResultValue" android:textColor="@color/sl_orange" />
+                </LinearLayout>
+
+                <LinearLayout style="@style/StudyLens.ResultRow">
+                    <TextView style="@style/StudyLens.ResultLabel" android:text="자리 비움" />
+                    <TextView android:id="@+id/textSumAway" style="@style/StudyLens.ResultValue" />
+                </LinearLayout>
+
+                <LinearLayout style="@style/StudyLens.ResultRow">
+                    <TextView style="@style/StudyLens.ResultLabel" android:text="측정 불가" />
+                    <TextView android:id="@+id/textSumUnavailable" style="@style/StudyLens.ResultValue" android:textColor="@color/sl_red" />
+                </LinearLayout>
+
+                <LinearLayout style="@style/StudyLens.ResultRow">
+                    <TextView style="@style/StudyLens.ResultLabel" android:text="최장 연속 공부" />
+                    <TextView android:id="@+id/textSumLongest" style="@style/StudyLens.ResultValue" />
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>

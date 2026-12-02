@@ -141,6 +141,11 @@ STATIC_ROOT = BASE_DIR / 'staticfiles'
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
 
+# 추가(Phase 3, F2): 세션 영상은 공개 /media/ 매핑 밖에 저장하고 인증 API(Range 지원)로만 제공한다
+PRIVATE_MEDIA_ROOT = BASE_DIR / 'private_media'
+# PythonAnywhere 무료 512MB 중 영상 보관 상한(MB). 넘으면 오래된 영상부터 파일만 삭제(기록·썸네일 유지)
+VIDEO_STORAGE_LIMIT_MB = float(os.environ.get('VIDEO_STORAGE_LIMIT_MB', '300'))
+
 # ID 10 기능 B: 이벤트 클립 총용량 상한(MB). 넘으면 오래된 클립부터 삭제 (PythonAnywhere 무료 계정 디스크 보호)
 CLIP_STORAGE_LIMIT_MB = float(os.environ.get('CLIP_STORAGE_LIMIT_MB', '200'))
 

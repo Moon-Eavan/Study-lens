@@ -12,6 +12,8 @@ from .models import Post, StudySession
 
 # Edge가 1초마다 상태를 보내므로 15초 동안 보고가 없으면 연결이 끊긴 것으로 본다
 EDGE_TIMEOUT_SEC = 15
+# 날짜 필터·통계의 기준 시간대 (서버 TIME_ZONE은 UTC)
+LOCAL_TZ = 'Asia/Seoul'
 TOTAL_FIELDS = ('total_sec', 'study_sec', 'phone_sec', 'away_sec', 'unavailable_sec',
                 'phone_count', 'away_count', 'longest_study_sec')
 

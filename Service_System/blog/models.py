@@ -97,6 +97,21 @@ class StudySession(models.Model):
     post = models.OneToOneField(Post, on_delete=models.SET_NULL, blank=True, null=True,
                                 related_name='study_session')  # 종료 시 자동 게시된 기록
 
+    # 추가(Phase 3, F2): 세션 전체 영상. 영상은 공개 /media/가 아니라 PRIVATE_MEDIA_ROOT에 두고 인증 API로만 제공한다
+    UPLOAD_NONE = 'NONE'            # 아직 업로드 시작 전 (녹화·인코딩 중)
+    UPLOAD_UPLOADING = 'UPLOADING'  # 조각 업로드 중
+    UPLOAD_DONE = 'DONE'            # 영상 저장 완료
+    UPLOAD_EXPIRED = 'EXPIRED'      # 보관 용량 정책으로 영상 파일 삭제 (기록·썸네일은 유지)
+    UPLOAD_CHOICES = [(s, s) for s in (UPLOAD_NONE, UPLOAD_UPLOADING, UPLOAD_DONE, UPLOAD_EXPIRED)]
+    upload_status = models.CharField(max_length=10, choices=UPLOAD_CHOICES, default=UPLOAD_NONE)
+    upload_size = models.BigIntegerField(default=0)       # Edge가 알려준 전체 크기
+    upload_received = models.BigIntegerField(default=0)   # 서버가 받은 크기
+    upload_updated_at = models.DateTimeField(blank=True, null=True)
+    upload_retry_requested_at = models.DateTimeField(blank=True, null=True)  # 앱의 "업로드 재시도"
+    video_path = models.CharField(max_length=255, blank=True)  # PRIVATE_MEDIA_ROOT 기준 상대 경로
+    video_size = models.BigIntegerField(default=0)
+    video_duration_sec = models.FloatField(default=0)
+
     class Meta:
         ordering = ['-created_at']
 

@@ -86,12 +86,26 @@ Android ─HTTP GET─> /api_root/Post/ (목록, 이미지 URL), GET/PUT /api_ro
 | GET | `/api_root/sessions/<id>/preview/` | Android | 최신 미리보기 JPEG |
 | GET/PUT | `/api_root/settings/` | Android | `daily_goal_min`, `phone_threshold_sec`(3~120), `away_threshold_sec`(5~600), `phone_alert` |
 
-**[설계]** (F2·F3)
+**[현재] Phase 3 (F2)에서 추가**
+
+| Method | 경로 | 호출 | 설명 |
+| --- | --- | --- | --- |
+| GET | `/api_root/sessions/?subject=&date=YYYY-MM-DD&q=` | Android·웹 | 기록 목록 필터(날짜는 한국 시간 기준)·검색, 취소 제외 |
+| PUT/PATCH | `/api_root/sessions/<id>/` | Android | 과목·제목만 수정 (게시물 제목도 변경) |
+| DELETE | `/api_root/sessions/<id>/` | Android | 기록·영상·게시물·사진 삭제 (측정 중 409) |
+| POST | `/api_root/sessions/<id>/video/init/` | Edge | `{size}` → `{received}` (이어받을 위치) |
+| POST | `/api_root/sessions/<id>/video/chunk/` | Edge | multipart `offset`, `chunk`(≤2MB) → `{received}`, 위치가 다르면 409 |
+| POST | `/api_root/sessions/<id>/video/complete/` | Edge | `duration_sec`, `image`(영상 썸네일) → DONE, 게시물 사진 교체 |
+| POST | `/api_root/sessions/<id>/video/retry/` | Android | 업로드 재시도 요청 → Edge poll 응답 `retry_uploads` |
+| GET | `/api_root/sessions/<id>/video/` | Android·웹 | 영상 (Range 206, 토큰·세션 인증, 본인만) |
+| GET | `/records/`, `/records/<id>/`, POST `/records/<id>/delete/` | 웹 | 기록 목록·상세(영상·배속·이벤트 이동·수정)·삭제 |
+
+세션 응답에 `upload_status`(NONE/UPLOADING/DONE/EXPIRED), `upload_progress`, `upload_stalled`, `video_url`, `video_duration_sec`, `thumbnail_url` 추가.
+
+**[설계]** (F3)
 
 | Method | 경로 | 요구조건 | 설명 |
 | --- | --- | --- | --- |
-| POST | `/api_root/sessions/<id>/upload/` | F2 | 영상·썸네일 (세션 UUID 멱등, Range 지원 재생 뷰) |
-| PUT/DELETE | `/api_root/sessions/<id>/` | F2 | 기록 수정·삭제 |
 | GET | `/api_root/stats/?period=day|week|month&date=` | F3 | 통계 |
 
 ## 5. 데이터 모델
@@ -116,9 +130,12 @@ Android ─HTTP GET─> /api_root/Post/ (목록, 이미지 URL), GET/PUT /api_ro
 - 한계: `/media/` 파일 URL 자체는 인증 없이 열림(정적 서빙). 영상 접근 차단은 F2에서 결정.
 - 조회용 데모 계정: 권한 낮은 일반 계정, 다른 곳에 쓰지 않는 비밀번호를 `url.txt`에만 기록(사용자 결정 2026-12-02).
 
-## 7. 영상 저장 [설계]
+## 7. 영상 저장 [현재, Phase 3]
 
-- 녹화: 640×480, 10 FPS, H.264(yuv420p, faststart), 오디오 없음, 목표 400 kbps → 약 3MB/분, 180MB/시간. 실측 후 조정하고 이유 기록.
+- 녹화: **640×360**(16:9 웹캠 비율 유지, 640×480에서 변경), 10 FPS, H.264(yuv420p), 오디오 없음, 400 kbps → 실측 39초 2.1MB(약 3.3MB/분). 녹화 중에는 조각 MP4, 종료 시 faststart MP4로 합침.
+- 저장 위치: Edge `studylens_data/<uuid>/` → 서버 `PRIVATE_MEDIA_ROOT/videos/YYYY/MM/DD/session_<uuid>.mp4` (공개 `/media/` 아님). 둘 다 Git 제외.
+- 업로드: 1MB 조각, 서버 offset 기준 이어받기, 실패 시 Edge 보존·15초 재시도, 앱 재시도 버튼 → Edge poll.
+- 보관: `VIDEO_STORAGE_LIMIT_MB`(기본 300) 초과 시 오래된 영상 파일만 삭제(EXPIRED), 기록·썸네일 유지.
 - **실제 경과 시간 기준 프레임 기록**: 추론은 약 6.8 FPS(BEFORE-01 실측)라 10 FPS 슬롯을 마지막 프레임으로 채워 영상 길이 = 세션 시간. 기존 `0.mp4`는 305초가 68.8초로 기록됨(BEFORE-04).
 - Edge 대기열: 업로드 전 영상·메타데이터를 디스크에 저장, 성공 시 삭제, 실패 시 보존·재시도.
 - PA 무료 512MB: 영상 보관 상한과 정리 정책 필요.
@@ -142,4 +159,6 @@ Android ─HTTP GET─> /api_root/Post/ (목록, 이미지 URL), GET/PUT /api_ro
 | 실시간 미리보기 | Edge가 저해상도 JPEG를 1~2초마다 덮어쓰기 업로드, 앱 polling | 영상 스트리밍(RTSP/WebSocket): PA 불가. 앱·브라우저 카메라 직접 사용: 지시서상 금지(카메라는 Edge만) |
 | 시간 계산 기준 | Edge의 실제 경과 시간(monotonic) | 프레임 수·Android 타이머: 처리 속도·앱 상태에 따라 오차 |
 | 영상 제공 | Range 지원 Django 뷰 (인증) | PA 정적 `/media/`: Range 미지원으로 위치 이동 불가(T15-03), 인증 없이 열림 |
+| 영상 업로드 | 1MB 조각 업로드 + 이어받기 | 한 번에 업로드: PA 요청 시간 제한, 진행률 표시 불가, 끊기면 처음부터 |
+| 영상 길이 맞춤 | 실제 시간 기준 10fps 반복 기록 | 추론 프레임만 기록: 6.8fps라 영상이 실제보다 짧아짐(BEFORE-04) |
 | PA 계정 | 새 무료 계정 `hoyno` | 기존 `hoynola` 교체: 공통평가 02 서비스가 사라지고 디스크를 나눠 씀 |

@@ -3,7 +3,7 @@
 YOLOv5 객체 탐지로 **순공부 시간**을 측정하고, 공부 시작부터 종료까지 **전체 영상**을 녹화해 공부 기록으로 자동 게시하며, 누적 기록을 **통계**로 보여주는 Edge–Service–Client 서비스입니다.
 모바일/웹서비스 기말 프로젝트입니다. 공통평가 02 [AI-Intrusion-Detection](https://github.com/Moon-Eavan/AI-Intrusion-Detection)을 기반으로 확장합니다.
 
-> **진행 상태 (2026-12-03):** Phase 0·1 완료(토큰 로그인, 이미지 목록·획득 API), PythonAnywhere 배포·점검 완료. 다음은 F1(순공부 시간 측정). 상세: [`docs/implementation-plan.md`](docs/implementation-plan.md)
+> **진행 상태 (2026-12-03):** 공통 요구조건, F1(순공부 시간 측정, 웹캠 실측 완료), F2(세션 전체 영상 녹화·업로드·재생, 자동 검증 완료) 구현. 다음은 F2 웹캠 실측과 F3(통계). 상세: [`docs/implementation-plan.md`](docs/implementation-plan.md)
 
 - 서비스 URL: `https://hoyno.pythonanywhere.com` (StudyLens, 2026-12-03 배포)
 - 소스코드: `https://github.com/Moon-Eavan/Study-lens`
@@ -28,6 +28,7 @@ Study-lens/
 | `DJANGO_SECRET_KEY` | Service | Django 비밀키. `DJANGO_DEBUG=False`일 때 필수 |
 | `DJANGO_DEBUG` | Service | `True`(기본, 로컬) / `False`(배포) |
 | `CLIP_STORAGE_LIMIT_MB` | Service | 이전 과제 이벤트 클립 보관 상한(MB, 기본 200) |
+| `VIDEO_STORAGE_LIMIT_MB` | Service | 세션 영상 보관 상한(MB, 기본 300). 넘으면 오래된 영상 파일부터 삭제 |
 | `PHOTOBLOG_HOST` | Edge | 서버 주소 (로컬 `http://127.0.0.1:8000`, 클라우드 `https://hoyno.pythonanywhere.com`) |
 | `STUDYLENS_USERNAME`, `STUDYLENS_PASSWORD` | Edge | 서비스 계정. 시작 시 `/api-token-auth/`로 토큰을 받아 게시에 사용 |
 
@@ -83,5 +84,6 @@ macOS에서 `Failed to open 0`이면 시스템 설정 → 개인정보 보호 �
 | POST | `/api-token-auth/` | 아이디·비밀번호 → 토큰 |
 | GET/POST | `/api_root/Post/` | 게시물 목록·등록 (토큰, 본인 것만) |
 | GET | `/api_root/images/`, `/api_root/images/<id>/`, `/api_root/images/<id>/file/` | 이미지 목록·단건·파일 (토큰, 본인 것만) |
+| POST/GET | `/api_root/sessions/…` | 공부 세션 시작·실시간 상태·종료·영상 업로드·영상 재생(Range) |
 
 전체 목록: [`docs/architecture.md`](docs/architecture.md)

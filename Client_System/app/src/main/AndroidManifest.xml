@@ -56,6 +56,14 @@
         <activity
             android:name=".study.SessionResultActivity"
             android:exported="false" />
+        <!-- 추가(Phase 3, F2): 공부 기록 목록·상세(영상) -->
+        <activity
+            android:name=".study.RecordsActivity"
+            android:exported="false" />
+        <activity
+            android:name=".study.RecordDetailActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
     </application>
 
 </manifest>

@@ -2,8 +2,14 @@ package com.example.photoviewer.study;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.View;
 import android.widget.ProgressBar;
 import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.core.content.ContextCompat;
 
 import androidx.appcompat.app.AppCompatActivity;
 
@@ -20,24 +26,88 @@ import org.json.JSONObject;
  */
 public class SessionResultActivity extends AppCompatActivity {
 
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private int sessionId;
+    private boolean visible;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         AuthStore.init(this);
         setContentView(R.layout.activity_session_result);
-        int sessionId = getIntent().getIntExtra(LiveSessionActivity.EXTRA_SESSION_ID, -1);
+        sessionId = getIntent().getIntExtra(LiveSessionActivity.EXTRA_SESSION_ID, -1);
         findViewById(R.id.btnHome).setOnClickListener(v -> openMain());
-        findViewById(R.id.btnRecords).setOnClickListener(v -> openMain());
+        // 수정(Phase 3, F2): "공부 기록 확인"은 이 세션의 기록 상세(영상)로
+        findViewById(R.id.btnRecords).setOnClickListener(v -> {
+            Intent intent = new Intent(this, RecordDetailActivity.class);
+            intent.putExtra(LiveSessionActivity.EXTRA_SESSION_ID, sessionId);
+            startActivity(intent);
+        });
+        findViewById(R.id.btnRetryResult).setOnClickListener(v -> StudyApi.call("POST",
+                "/api_root/sessions/" + sessionId + "/video/retry/", "{}",
+                r -> Toast.makeText(this, r.ok() ? "Edge에 업로드 재시도를 요청했어요." : "요청 실패: HTTP " + r.code,
+                        Toast.LENGTH_SHORT).show()));
+        load();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        visible = true;
+        load();
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        visible = false;
+        handler.removeCallbacksAndMessages(null);
+    }
+
+    private void load() {
         StudyApi.call("GET", "/api_root/sessions/" + sessionId + "/", null, result -> {
             if (!result.ok()) {
                 ((TextView) findViewById(R.id.textSessionInfo)).setText("기록을 불러오지 못했어요. HTTP " + result.code);
                 return;
             }
             try {
-                render(new JSONObject(result.body));
+                JSONObject s = new JSONObject(result.body);
+                render(s);
+                renderUpload(s);
             } catch (JSONException ignored) {
             }
         });
+    }
+
+    /** 추가(Phase 3, F2): 영상 업로드 진행 상황 (완료될 때까지 2초마다 갱신) */
+    private void renderUpload(JSONObject s) {
+        String state = s.optString("upload_status");
+        double progress = s.optDouble("upload_progress", 0);
+        UploadStatus upload = UploadStatus.of(s);
+        TextView title = findViewById(R.id.textUploadTitle);
+        TextView desc = findViewById(R.id.textUploadDesc);
+        ((ProgressBar) findViewById(R.id.progressUploadResult)).setProgress((int) Math.round(progress * 10));
+        ((TextView) findViewById(R.id.textUploadPercent)).setText(Math.round(progress) + "%");
+        findViewById(R.id.btnRetryResult).setVisibility(upload.failed ? View.VISIBLE : View.GONE);
+        if ("DONE".equals(state)) {
+            title.setText("영상 업로드 완료");
+            desc.setText(TimeFormat.korean(s.optDouble("video_duration_sec", 0)) + " 전체 영상 · "
+                    + String.format(java.util.Locale.KOREA, "%.1f", s.optLong("video_size") / 1048576.0) + " MB");
+        } else if (upload.failed) {
+            title.setText("영상 업로드 지연");
+            desc.setText("녹화 원본은 Edge에 보존되어 있어요. 연결을 확인한 뒤 다시 시도해 주세요.");
+        } else if ("UPLOADING".equals(state)) {
+            title.setText("영상 업로드 중");
+            desc.setText(String.format(java.util.Locale.KOREA, "%.1f / %.1f MB",
+                    s.optLong("upload_received") / 1048576.0, s.optLong("upload_size") / 1048576.0));
+        } else {
+            title.setText("녹화 영상 정리 중");
+            desc.setText("Edge가 녹화 영상을 합치고 있어요.");
+        }
+        title.setTextColor(ContextCompat.getColor(this, upload.failed ? R.color.sl_red : R.color.sl_ink));
+        if (!"DONE".equals(state) && !"EXPIRED".equals(state) && visible) {
+            handler.postDelayed(this::load, 2000);
+        }
     }
 
     private void render(JSONObject s) {

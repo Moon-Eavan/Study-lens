@@ -71,6 +71,19 @@ PPT 표 4칸(사용한 도구 / 맡긴 범위 / 결과를 검증한 방법 / 본
 | 테스트 입력 | 상태 시나리오(프레임 0.15초 간격 재생), 샘플 이미지 영상(자동 검증용) |
 | 실제 결과 | T2-01~T2-04 PASS. 연동 중 `edge_online` 오류를 발견해 수정 |
 | 검증 주체 | Claude 자동(T2-01~04). 본인 웹캠 실측 AFTER-01(T2-05)은 사용자 동작 + Claude 실행·캡처 |
-| 사용자 직접 확인 | AFTER-01을 사용자가 직접 수행(앱 로그인·시작·종료, 카메라 앞 동작). 패딩 오검출을 보고 사용자가 패딩을 치움(코드 수정 아님) |
+| 사용자 직접 검증 | 2026-12-03 사용자가 `manage.py test blog`와 `python -m unittest test_studylens`를 직접 실행해 결과 확인 (사용자 보고). AFTER-01을 사용자가 직접 수행(앱 로그인·시작·종료, 카메라 앞 동작). 패딩 오검출을 보고 사용자가 패딩을 치움(코드 수정 아님) |
 | 사용자 직접 수정 | 없음 |
 | 관련 커밋 | `b028ccd`, `bac5930` (커밋·push는 사용자) |
+
+### AI-05 — 2026-12-03 · Phase 3 F2 세션 전체 영상
+
+| 항목 | 내용 |
+| --- | --- |
+| 도구 | Claude Code (Claude Opus 5.5) |
+| 맡긴 범위 | F2 전체: `Edge_System/yolov5/studyrecorder.py`·`studyupload.py`·`studylens.py` 녹화 연결, `Service_System/blog/video.py`·세션 영상 API·웹 기록 화면·테스트, `Client_System` 기록 목록·상세(영상)·결과 업로드 카드 |
+| AI가 작성·수정한 코드 | `development-log.md` DEV-05 표 |
+| 검증 명령 | `python -m unittest test_studyrecorder`(실제 인코딩), `manage.py test blog`(111 OK), 임시 서버 + 샘플 영상 연동, 서버 중단 업로드 재시도, ffmpeg·OpenCV로 영상 길이·20초 위치 화면 확인, curl Range, 에뮬레이터 adb 조작(재생·이동·배속·수정·삭제) |
+| 실제 결과 | T3-01~T3-05 PASS |
+| 검증 주체 | Claude 자동. 본인 웹캠·PA 실측(T3-06~08)은 아직 |
+| 사용자 직접 수정 | 없음 |
+| 관련 커밋 | (사용자 커밋 후 기입) |

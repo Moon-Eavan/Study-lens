@@ -15,6 +15,9 @@ from datetime import datetime
 import cv2
 import requests
 
+from studyrecorder import SessionRecorder, extract_thumbnail, finalize  # 추가(Phase 3, F2)
+from studyupload import UploadQueue, load_meta, save_meta, session_dir  # 추가(Phase 3, F2)
+
 STUDYING = 'STUDYING'
 PHONE = 'PHONE'
 AWAY = 'AWAY'
@@ -208,6 +211,12 @@ class StudyLensEdge:
         self.finishing = False
         self.live_count = 0
         self.printed_changes = 0
+        # 추가(Phase 3, F2): 세션 전체 녹화와 업로드 대기열
+        self.recorder = SessionRecorder()
+        self.uploads = UploadQueue(host, headers)
+        self.session_path = None   # studylens_data/<uuid>/
+        self.meta = None
+        self.video_done = None     # 종료 처리 중 만든 (영상 길이, 썸네일 바이트) — 종료 보고 재시도 때 재사용
         threading.Thread(target=self._run, daemon=True).start()
 
     # ----- 검출 루프 쪽 (detect.py에서 프레임마다 호출) -----
@@ -229,6 +238,9 @@ class StudyLensEdge:
             else:
                 state = None
             self.latest_frame = self._overlay(image.copy(), state)
+            recording = self.tracker is not None and not self.finishing
+        if recording:
+            self.recorder.push(self.latest_frame)  # 추가(Phase 3, F2): 녹화기는 실제 시간 기준으로 이 프레임을 기록
 
     def _elapsed(self):
         return time.monotonic() - self.mono_start
@@ -237,7 +249,9 @@ class StudyLensEdge:
         if state is None:
             return image
         colors = {STUDYING: (104, 157, 45), PHONE: (45, 133, 233), AWAY: (147, 132, 123), UNAVAILABLE: (79, 61, 220)}
-        text = '{0}  {1}'.format(state, time.strftime('%H:%M:%S'))
+        # 수정(Phase 3, F2): 영상 위치와 세션 경과 시간이 같은지 확인할 수 있게 경과 시간(REC)도 표시
+        text = 'REC {0}  {1}  {2}'.format(time.strftime('%H:%M:%S', time.gmtime(self._elapsed())), state,
+                                         time.strftime('%H:%M:%S'))
         cv2.rectangle(image, (0, 0), (image.shape[1], 34), (20, 20, 20), -1)
         cv2.putText(image, text, (10, 24), cv2.FONT_HERSHEY_SIMPLEX, 0.7, colors[state], 2, cv2.LINE_AA)
         return image
@@ -271,8 +285,12 @@ class StudyLensEdge:
         except (requests.RequestException, ValueError) as e:
             print('StudyLens: 서버 확인 실패 -', e)
             return
+        for uuid_hex in data.get('retry_uploads') or []:
+            self.uploads.retry_now(uuid_hex)  # 추가(Phase 3, F2): 앱의 업로드 재시도 요청
         if data.get('session'):
             self._begin(data['session'], data.get('settings') or {})
+        else:
+            self._recover_orphans()
 
     def _begin(self, session, settings):
         resume_at = 0.0
@@ -295,6 +313,57 @@ class StudyLensEdge:
         print('StudyLens: 공부 시작 [{0}] {1} (세션 {2}, 휴대폰 {3}초·자리 비움 {4}초 기준{5})'.format(
             session['subject'], session['title'], session['id'], self.tracker.phone_threshold,
             self.tracker.away_threshold, ', {0:.0f}초부터 이어서 측정'.format(resume_at) if resume_at else ''))
+        self._start_recording(session, resume_at)
+
+    # ----- 추가(Phase 3, F2): 녹화 -----
+    def _start_recording(self, session, start_sec):
+        uuid_hex = session['uuid'].replace('-', '')
+        self.session_path = session_dir(uuid_hex)
+        meta = load_meta(self.session_path) or {
+            'uuid': uuid_hex, 'session_id': session['id'], 'title': session['title'],
+            'subject': session['subject'], 'state': 'recording', 'parts': []}
+        part = os.path.join(self.session_path, 'part_{0:03d}.mp4'.format(len(meta['parts'])))
+        meta['parts'].append({'file': part, 'start_sec': round(start_sec, 2), 'duration_sec': None})
+        save_meta(self.session_path, meta)
+        self.meta = meta
+        self.video_done = None
+        self.recorder.start(part, self.latest_frame)
+        print('StudyLens: 녹화 시작 ({0}, 세션 {1:.0f}초 시점부터)'.format(os.path.basename(part), start_sec))
+
+    def _finalize_video(self, path, meta, timeline):
+        """녹화 조각을 하나의 영상으로 합치고 썸네일을 뽑는다. 실패해도 측정 기록은 게시되게 (None, None)."""
+        try:
+            duration = finalize(meta['parts'], os.path.join(path, 'final.mp4'), path)
+        except Exception as e:
+            print('StudyLens: 영상 합치기 실패 - 녹화 조각은 Edge에 보존 ({0})'.format(e))
+            return None, None
+        # 대표 이미지: 가장 긴 공부 구간의 가운데 장면 (없으면 영상 가운데)
+        studies = [seg for seg in (timeline or []) if seg[0] == STUDYING]
+        at = (max(studies, key=lambda seg: seg[2] - seg[1]) if studies else [None, 0, duration])
+        thumbnail = extract_thumbnail(os.path.join(path, 'final.mp4'), (at[1] + at[2]) / 2.0)
+        if thumbnail:
+            with open(os.path.join(path, 'thumbnail.jpg'), 'wb') as f:
+                f.write(thumbnail)
+        meta.update(video='final.mp4', thumbnail='thumbnail.jpg' if thumbnail else '', duration_sec=round(duration, 2))
+        save_meta(path, meta)
+        print('StudyLens: 녹화 종료 - 영상 {0:.1f}초, {1:.1f}MB (조각 {2}개)'.format(
+            duration, os.path.getsize(os.path.join(path, 'final.mp4')) / 1048576.0, len(meta['parts'])))
+        return duration, thumbnail
+
+    def _recover_orphans(self):
+        """Edge가 꺼진 사이 서버에서 끝난 세션(녹화 중이던 조각만 남음)을 합쳐 업로드 대기열에 넣는다."""
+        from studyupload import DATA_DIR
+        for name in os.listdir(DATA_DIR):
+            path = os.path.join(DATA_DIR, name)
+            meta = load_meta(path) if os.path.isdir(path) else None
+            if not meta or meta.get('state') != 'recording':
+                continue
+            print('StudyLens: 이전 실행에서 끝나지 않은 녹화 발견 [{0}] - 영상으로 합쳐 업로드'.format(meta['title']))
+            duration, _ = self._finalize_video(path, meta, None)
+            meta['state'] = 'ready' if duration else 'encode_failed'
+            save_meta(path, meta)
+            if duration:
+                self.uploads.enqueue(path)
 
     def _check_stall(self):
         # 검출 루프가 멈추면(카메라 응답 없음 등) update()가 호출되지 않으므로 여기서 측정 불가로 기록한다
@@ -355,7 +424,15 @@ class StudyLensEdge:
             self.tracker.advance(self._elapsed())
             data = self._payload()
             data['state'] = ''
-            thumbnail = self._jpeg((640, 480), quality=85)
+        if self.video_done is None:
+            # 추가(Phase 3, F2): 녹화 종료 → 조각 합치기 → 썸네일 (종료 보고가 실패해 재시도할 때는 다시 하지 않음)
+            part_duration = self.recorder.stop()
+            self.meta['parts'][-1]['duration_sec'] = round(part_duration, 2)
+            save_meta(self.session_path, self.meta)
+            self.video_done = self._finalize_video(self.session_path, self.meta, data['timeline'])
+        duration, thumbnail = self.video_done
+        if thumbnail is None:
+            thumbnail = self._jpeg((640, 480), quality=85)  # 영상이 없으면 마지막 화면
         try:
             result = self._post('finish', data, thumbnail, 'thumbnail.jpg')
         except (requests.RequestException, ValueError) as e:
@@ -366,6 +443,14 @@ class StudyLensEdge:
             session.get('title', ''), data['total_sec'], data['study_sec'], data['phone_sec'], data['phone_count'],
             data['away_sec'], data['away_count'], data['unavailable_sec'], data['longest_study_sec'],
             session.get('post_id')))
+        if duration:
+            # 추가(Phase 3, F2): 측정 기록 게시 후 영상 업로드 (실패하면 Edge에 보존하고 재시도)
+            self.meta['state'] = 'ready'
+            save_meta(self.session_path, self.meta)
+            for part in self.meta['parts']:
+                if os.path.exists(part['file']):
+                    os.remove(part['file'])
+            self.uploads.enqueue(self.session_path)
         with self.lock:
             self.session = None
             self.tracker = None

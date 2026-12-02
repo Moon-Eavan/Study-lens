@@ -13,7 +13,7 @@ from rest_framework.views import APIView
 
 from .clip_storage import enforce_clip_storage_limit
 from .forms import PostForm
-from . import study
+from . import study, video
 from .models import MonitorConfig, Post, StudySession, UserSettings
 from .serializers import (EdgeReportSerializer, ImageSerializer, MonitorConfigSerializer, PostSerializer,
                           StudySessionSerializer, UserSettingsSerializer, validate_class_list)
@@ -92,7 +92,7 @@ class EdgeHeartbeatView(APIView):
 # ---------------------------------------------------------------------------
 
 class StudySessionViewSet(mixins.CreateModelMixin, mixins.ListModelMixin, mixins.RetrieveModelMixin,
-                          viewsets.GenericViewSet):
+                          mixins.UpdateModelMixin, mixins.DestroyModelMixin, viewsets.GenericViewSet):
     """
     POST /api_root/sessions/                 (Android) 공부 시작: 과목·제목 → READY
     GET  /api_root/sessions/, /<id>/         본인 세션 목록·상세
@@ -101,12 +101,62 @@ class StudySessionViewSet(mixins.CreateModelMixin, mixins.ListModelMixin, mixins
     POST /api_root/sessions/<id>/live/       (Edge) 실시간 상태·누적값·미리보기
     POST /api_root/sessions/<id>/finish/     (Edge) 최종 측정값·대표 이미지 → DONE, 기록 1건 게시
     GET  /api_root/sessions/<id>/preview/    최신 미리보기 JPEG (본인만)
+    -- 추가(Phase 3, F2) --
+    GET  /api_root/sessions/?subject=&date=YYYY-MM-DD&q=   기록 목록 필터·검색 (취소된 세션 제외)
+    PUT/PATCH /api_root/sessions/<id>/       제목·과목 수정 (게시물 제목도 함께)
+    DELETE /api_root/sessions/<id>/          기록 삭제 (영상·미리보기·게시물·사진 파일 함께)
+    POST /api_root/sessions/<id>/video/init/      (Edge) 업로드 시작·재개 {size} → {received}
+    POST /api_root/sessions/<id>/video/chunk/     (Edge) 조각 {offset, chunk} → {received} (어긋나면 409)
+    POST /api_root/sessions/<id>/video/complete/  (Edge) {duration_sec, image(썸네일)} → DONE
+    POST /api_root/sessions/<id>/video/retry/     (Android) 업로드 재시도 요청
+    GET  /api_root/sessions/<id>/video/           영상 재생 (Range 206, 본인만)
     """
 
     serializer_class = StudySessionSerializer
 
     def get_queryset(self):
-        return StudySession.objects.filter(user=self.request.user)
+        queryset = StudySession.objects.filter(user=self.request.user).select_related('post')
+        if self.action == 'list':
+            queryset = queryset.exclude(status=StudySession.CANCELLED)
+            params = self.request.query_params
+            if params.get('subject'):
+                queryset = queryset.filter(subject=params['subject'])
+            if params.get('date'):
+                # 날짜는 서버 시간대(UTC)가 아니라 사용자 시간대(한국) 기준 → created_at을 KST 날짜로 비교
+                queryset = self._filter_local_date(queryset, params['date'])
+            if params.get('q', '').strip():
+                q = params['q'].strip()
+                queryset = queryset.filter(Q(title__icontains=q) | Q(subject__icontains=q))
+        return queryset
+
+    @staticmethod
+    def _filter_local_date(queryset, date_text):
+        import datetime
+        from zoneinfo import ZoneInfo
+        try:
+            day = datetime.date.fromisoformat(date_text)
+        except ValueError:
+            return queryset.none()
+        tz = ZoneInfo(study.LOCAL_TZ)
+        start = datetime.datetime.combine(day, datetime.time.min, tzinfo=tz)
+        return queryset.filter(created_at__gte=start, created_at__lt=start + datetime.timedelta(days=1))
+
+    def perform_update(self, serializer):
+        session = serializer.save()
+        if session.post_id:  # 게시물 제목도 같은 규칙으로 맞춘다
+            session.post.title = '[{0}] {1}'.format(session.subject, session.title)
+            session.post.save(update_fields=['title'])
+
+    def destroy(self, request, *args, **kwargs):
+        session = self.get_object()
+        if session.is_active:
+            return Response({'detail': '측정 중인 기록은 삭제할 수 없어요. 먼저 공부를 종료해 주세요.'},
+                            status=status.HTTP_409_CONFLICT)
+        video.delete_video_files(session)
+        if session.post_id:
+            session.post.delete()  # 게시물 사진 파일은 signals.delete_post_files가 지운다
+        session.delete()            # 미리보기 파일은 signals.delete_session_files가 지운다
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
     def create(self, request, *args, **kwargs):
         active = self.get_queryset().filter(status__in=StudySession.ACTIVE_STATUSES).first()
@@ -184,6 +234,74 @@ class StudySessionViewSet(mixins.CreateModelMixin, mixins.ListModelMixin, mixins
     def finish(self, request, pk=None):
         return self._edge_report(request, pk, final=True)
 
+    # ----- 추가(Phase 3, F2): 영상 업로드·재생 -----
+    @action(detail=True, methods=['post'], url_path='video/init')
+    def video_init(self, request, pk=None):
+        session = self.get_object()
+        try:
+            size = int(request.data.get('size'))
+        except (TypeError, ValueError):
+            return Response({'detail': 'size가 필요합니다.'}, status=status.HTTP_400_BAD_REQUEST)
+        if size <= 0:
+            return Response({'detail': 'size가 0보다 커야 합니다.'}, status=status.HTTP_400_BAD_REQUEST)
+        received = video.init_upload(session, size)
+        return Response({'received': received, 'upload_status': session.upload_status})
+
+    @action(detail=True, methods=['post'], url_path='video/chunk')
+    def video_chunk(self, request, pk=None):
+        session = self.get_object()
+        chunk = request.FILES.get('chunk')
+        try:
+            offset = int(request.data.get('offset'))
+        except (TypeError, ValueError):
+            offset = -1
+        if session.upload_status != StudySession.UPLOAD_UPLOADING or chunk is None or offset < 0:
+            return Response({'detail': '업로드를 먼저 시작해야 합니다.', 'received': video.received_bytes(session)},
+                            status=status.HTTP_400_BAD_REQUEST)
+        if chunk.size > video.CHUNK_MAX_BYTES:
+            return Response({'detail': '조각이 너무 큽니다.'}, status=status.HTTP_400_BAD_REQUEST)
+        ok, received = video.append_chunk(session, offset, chunk.read())
+        if not ok:
+            # 어긋난 위치: Edge는 응답의 received부터 다시 보낸다 (재전송·중복 조각 무시)
+            return Response({'received': received}, status=status.HTTP_409_CONFLICT)
+        return Response({'received': received})
+
+    @action(detail=True, methods=['post'], url_path='video/complete')
+    def video_complete(self, request, pk=None):
+        session = self.get_object()
+        try:
+            duration = float(request.data.get('duration_sec', 0))
+        except (TypeError, ValueError):
+            duration = 0.0
+        ok, message = video.complete_upload(session, duration)
+        if not ok:
+            return Response({'detail': message, 'received': video.received_bytes(session)},
+                            status=status.HTTP_409_CONFLICT)
+        image = request.FILES.get('image')
+        if image is not None and session.post_id:
+            # 영상에서 뽑은 썸네일로 게시물 대표 이미지를 바꾼다 (Image Blog·이미지 API에 표시)
+            post = session.post
+            if post.image:
+                post.image.delete(save=False)
+            post.image.save('session_{0}_thumb.jpg'.format(session.uuid.hex[:12]), image, save=True)
+        session.refresh_from_db()
+        return Response(self.get_serializer(session).data)
+
+    @action(detail=True, methods=['post'], url_path='video/retry')
+    def video_retry(self, request, pk=None):
+        session = self.get_object()
+        session.upload_retry_requested_at = timezone.now()
+        session.save(update_fields=['upload_retry_requested_at'])
+        return Response(self.get_serializer(session).data)
+
+    @action(detail=True, methods=['get'], url_path='video')
+    def video_file(self, request, pk=None):
+        session = self.get_object()
+        path = video.video_abs_path(session)
+        if session.upload_status != StudySession.UPLOAD_DONE or path is None or not path.exists():
+            raise Http404('영상이 없습니다.')
+        return video.range_response(request, path)
+
     @action(detail=True, methods=['get'])
     def preview(self, request, pk=None):
         session = self.get_object()
@@ -206,9 +324,14 @@ class EdgePollView(APIView):
             settings_obj.camera_ok = bool(request.data.get('camera_ok'))
         settings_obj.save(update_fields=['edge_last_seen', 'camera_ok'])
         session = StudySession.objects.filter(user=request.user, status__in=StudySession.ACTIVE_STATUSES).first()
+        # 추가(Phase 3, F2): 앱에서 "업로드 재시도"를 누른 세션 (Edge가 즉시 다시 올린다)
+        retry = StudySession.objects.filter(user=request.user, upload_retry_requested_at__isnull=False) \
+            .exclude(upload_status__in=(StudySession.UPLOAD_DONE, StudySession.UPLOAD_EXPIRED)) \
+            .values_list('uuid', flat=True)
         return Response({
             'session': StudySessionSerializer(session, context={'request': request}).data if session else None,
             'settings': UserSettingsSerializer(settings_obj).data,
+            'retry_uploads': [u.hex for u in retry],
         })
 
 
@@ -272,3 +395,74 @@ def post_delete(request, pk):
     post = get_object_or_404(Post, pk=pk, author=request.user)
     post.delete()
     return redirect('post_list')
+
+
+# ---------------------------------------------------------------------------
+# 추가(Phase 3, F2): 웹 공부 기록 목록·상세 (영상 재생·타임라인·이벤트 이동·수정·삭제)
+# 디자인은 Phase 5에서 Figma 데스크톱 레이아웃으로 바꾼다
+# ---------------------------------------------------------------------------
+
+def _timeline_events(session):
+    events = []
+    total = session.total_sec or 0
+    for state, start, end in session.timeline or []:
+        if state != StudySession.STUDYING and end > start:
+            events.append({'state': state, 'start': start, 'length': end - start,
+                           'label': STATE_LABELS.get(state, state)})
+    segments = [{'state': state.lower(), 'width': (end - start) / total * 100 if total else 0}
+                for state, start, end in (session.timeline or [])]
+    return events, segments
+
+
+STATE_LABELS = {'STUDYING': '공부 중', 'PHONE': '휴대폰 감지', 'AWAY': '자리 비움', 'UNAVAILABLE': '측정 불가'}
+
+
+@login_required
+def record_list(request):
+    sessions = StudySession.objects.filter(user=request.user).exclude(status=StudySession.CANCELLED)
+    subject = request.GET.get('subject', '')
+    date_text = request.GET.get('date', '')
+    q = request.GET.get('q', '').strip()
+    if subject:
+        sessions = sessions.filter(subject=subject)
+    if date_text:
+        sessions = StudySessionViewSet._filter_local_date(sessions, date_text)
+    if q:
+        sessions = sessions.filter(Q(title__icontains=q) | Q(subject__icontains=q))
+    subjects = StudySession.objects.filter(user=request.user).values_list('subject', flat=True).distinct()
+    return render(request, 'blog/record_list.html', {
+        'sessions': sessions.select_related('post'), 'subjects': sorted(set(subjects)),
+        'subject': subject, 'date': date_text, 'q': q,
+    })
+
+
+@login_required
+def record_detail(request, pk):
+    session = get_object_or_404(StudySession, pk=pk, user=request.user)
+    if request.method == 'POST' and not session.is_active:
+        subject = request.POST.get('subject', '').strip()
+        title = request.POST.get('title', '').strip()
+        if subject and title:
+            session.subject, session.title = subject[:50], title[:200]
+            session.save(update_fields=['subject', 'title'])
+            if session.post_id:
+                session.post.title = '[{0}] {1}'.format(subject, title)
+                session.post.save(update_fields=['title'])
+        return redirect('record_detail', pk=pk)
+    events, segments = _timeline_events(session)
+    return render(request, 'blog/record_detail.html', {
+        'session': session, 'events': events, 'segments': segments,
+        'has_video': session.upload_status == StudySession.UPLOAD_DONE,
+    })
+
+
+@login_required
+@require_POST
+def record_delete(request, pk):
+    session = get_object_or_404(StudySession, pk=pk, user=request.user)
+    if not session.is_active:
+        video.delete_video_files(session)
+        if session.post_id:
+            session.post.delete()
+        session.delete()
+    return redirect('record_list')

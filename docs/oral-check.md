@@ -26,4 +26,11 @@ AI가 작성한 코드도 본인 코드로 보고 질문한다. 기능을 구현
 | Edge가 꺼지면? | 측정 중 Edge가 꺼졌다 켜지면 서버의 시작 시각·구간을 받아 이어서 측정하고, 꺼져 있던 시간은 측정 불가로 넣는다. Edge가 꺼진 채로 사용자가 종료하면 서버가 마지막 보고 이후를 측정 불가로 더해 마무리한다 | `StudyLensEdge._begin`, `blog/study.py` `finalize_without_edge` |
 | 세션당 게시물이 하나인 이유·방법은? | 종료 보고(finish)에서만 게시하고, 세션에 게시물이 이미 연결돼 있으면 새로 만들지 않는다. 같은 종료 보고가 다시 와도 DONE 상태면 그대로 응답 | `blog/study.py` `publish_record`, `views.py` `_edge_report` |
 
-구현 예정: F2 영상 길이 맞춤·중복 게시 방지·Range 재생, F3 통계 계산 기준
+| F2 영상 길이를 세션 시간과 어떻게 맞추나? | YOLO는 초당 약 6.8장만 처리하지만, 녹화 스레드가 `경과 시간 × 10`장이 될 때까지 최신 프레임을 반복해 쓴다. 그래서 10fps 영상의 n초 위치 = 세션 n초. 영상 화면의 `REC` 경과 시간으로 확인(20초 위치 → `REC 00:00:19`) | `Edge_System/yolov5/studyrecorder.py` `SessionRecorder._write_until` |
+| Edge가 중간에 꺼지면 영상은? | 조각 MP4로 녹화해서 꺼져도 그때까지는 남는다. 다시 켜지면 다음 조각을 쓰고, 종료 때 조각 사이 공백만큼 검은 화면을 넣어 합쳐 시간 위치를 유지한다 | `studyrecorder.finalize`, `studylens._start_recording`, `_recover_orphans` |
+| 업로드는 어떻게 하고 실패하면? | 1MB씩 나눠 보내고 서버는 받은 크기를 기억한다. 끊기면 서버가 알려준 위치부터 이어서 보낸다. 실패하면 Edge 폴더의 원본을 지우지 않고 15초마다 다시 시도하며, 앱의 재시도 버튼은 Edge polling으로 즉시 재시도시킨다. 완료 후에만 Edge 사본 삭제 | `studyupload.UploadQueue._upload`, `blog/video.py` `append_chunk` |
+| 영상 위치 이동은 어떻게 되나? PA 정적 파일로는 왜 안 되나? | 플레이어가 `Range: bytes=a-b`로 일부만 요청하면 서버가 206으로 그 부분만 보낸다. PA 정적 서버는 Range를 무시하고 항상 전체를 보내서(T15-03) 위치 이동이 안 되므로 Django 뷰로 직접 처리한다. 이 뷰는 토큰·로그인으로 본인 영상만 준다 | `blog/video.py` `range_response`, `views.py` `video_file` |
+| 감지 이벤트를 누르면? | 세션 타임라인의 휴대폰·자리 비움 구간 시작 초로 `seekTo(초×1000)` 후 재생 | `RecordDetailActivity.seekToEvent`, `record_detail.html` 스크립트 |
+| 같은 세션이 두 번 게시되지 않는 이유는? | 게시는 종료 보고 때 한 번만 하고, 영상 완료(complete)는 게시물을 새로 만들지 않고 사진만 교체한다. 이미 DONE이면 그대로 응답 | `study.publish_record`, `video_complete` |
+
+구현 예정: F3 통계 계산 기준
