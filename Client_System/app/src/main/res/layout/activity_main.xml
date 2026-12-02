@@ -68,6 +68,20 @@
                 app:iconPadding="4dp"
                 app:iconSize="16dp"
                 app:iconTint="@color/pb_muted" />
+
+            <!-- 추가(Phase 1, 2-1): 로그아웃 -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnLogout"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minHeight="40dp"
+                android:onClick="onClickLogout"
+                android:paddingStart="10dp"
+                android:paddingEnd="10dp"
+                android:text="@string/action_logout"
+                android:textColor="@color/pb_muted"
+                android:textSize="12sp" />
         </LinearLayout>
 
         <!-- ID 10 기능 A: YOLO Edge 접속 상태(5초마다 갱신) + 원격 감시 설정 화면 진입 -->

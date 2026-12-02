@@ -4,13 +4,15 @@ from rest_framework import routers
 from . import views
 
 router = routers.DefaultRouter()
-router.register('Post', views.BlogImages)
+router.register('Post', views.BlogImages, basename='post')
+router.register('images', views.ImageViewSet, basename='images')  # 추가(Phase 1, 2-4)
 
 urlpatterns = [
     path('', views.post_list, name='post_list'),
     path('post/<int:pk>/', views.post_detail, name='post_detail'),
     path('post/new/', views.post_new, name='post_new'),
     path('post/<int:pk>/edit/', views.post_edit, name='post_edit'),
+    path('post/<int:pk>/delete/', views.post_delete, name='post_delete'),  # 추가(Phase 1, 2-2)
     path('api_root/config/', views.MonitorConfigView.as_view(), name='monitor_config'),
     path('api_root/config/edge/', views.EdgeHeartbeatView.as_view(), name='edge_heartbeat'),
     path('api_root/', include(router.urls)),

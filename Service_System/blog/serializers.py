@@ -1,5 +1,6 @@
 from datetime import timedelta
 
+from django.urls import reverse
 from django.utils import timezone
 from rest_framework import serializers
 
@@ -9,11 +10,26 @@ from .models import MonitorConfig, Post
 class PostSerializer(serializers.ModelSerializer):
     class Meta:
         model = Post
-        fields = ['author', 'title', 'text', 'created_date', 'published_date', 'image', 'clip', 'clip_expired']
-        # author는 클라이언트가 직접 지정하지 않는다 (BlogImages.perform_create에서 서버가 결정).
-        # 특정 DB의 PK 값에 의존하지 않기 위함이며, GET 응답에는 계속 포함된다.
+        # 수정(Phase 1): 단건 조회·삭제에 쓸 수 있도록 id를 응답에 포함
+        fields = ['id', 'author', 'title', 'text', 'created_date', 'published_date', 'image', 'clip', 'clip_expired']
+        # author는 클라이언트가 직접 지정하지 않는다 (BlogImages.perform_create에서 로그인 사용자로 지정).
         # clip_expired는 보관 정책(clip_storage)만 바꾼다
         read_only_fields = ['author', 'clip_expired']
+
+
+class ImageSerializer(serializers.ModelSerializer):
+    """추가(Phase 1, 2-4): 이미지 목록·획득 API 응답. file은 토큰 인증으로 이미지 바이트를 받는 주소."""
+
+    file = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Post
+        fields = ['id', 'title', 'text', 'created_date', 'published_date', 'image', 'file']
+
+    def get_file(self, obj):
+        request = self.context.get('request')
+        path = reverse('images-file', args=[obj.pk])
+        return request.build_absolute_uri(path) if request else path
 
 
 # Edge가 5초마다 heartbeat를 보내므로 15초(3회 누락) 안에 기록이 있으면 온라인으로 본다

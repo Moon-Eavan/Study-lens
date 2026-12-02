@@ -61,12 +61,21 @@ Android ─HTTP GET─> /api_root/Post/ (목록, 이미지 URL), GET/PUT /api_ro
 | POST | `/api_root/config/edge/` | 없음 | Edge heartbeat |
 | GET | `/`, `/post/<pk>/`, `/post/new/`, `/post/<pk>/edit/` | 작성·수정만 로그인 | 웹 블로그 |
 
+**[현재] Phase 1에서 추가 (2026-12-03)** — 위 표의 기존 API는 모두 토큰·세션 인증 필요(익명 401), 데이터는 본인 것만
+
+| Method | 경로 | 요구조건 | 설명 |
+| --- | --- | --- | --- |
+| POST | `/api-token-auth/` | 2-1 | `username`, `password` → `{"token": ...}` (DRF `obtain_auth_token`). 실패 400 |
+| GET | `/api_root/images/` | 2-4, 3-2 | 본인 게시물 중 이미지 있는 것, 최신순. `?q=` 제목·본문 검색. 필드 `id, title, text, created_date, published_date, image, file` |
+| GET | `/api_root/images/<id>/` | 2-4 | 단건 |
+| GET | `/api_root/images/<id>/file/` | 2-4, 3-2 | 이미지 바이트 (`FileResponse`, 토큰 필요) |
+| GET/POST | `/accounts/login/`, POST `/accounts/logout/` | 2-1 | 웹 로그인·로그아웃 |
+| POST | `/post/<id>/delete/` | 2-2 | 웹 게시물 삭제 (본인 글) |
+
 **[설계]** (이름·필드는 구현 때 확정)
 
 | Method | 경로 | 요구조건 | 설명 |
 | --- | --- | --- | --- |
-| POST | `/api-token-auth/` | 2-1 | username/password → 토큰 (DRF `obtain_auth_token`, 강의 방식) |
-| GET | `/api_root/images/`, `/api_root/images/<id>/` | 2-4, 3-2 | 이미지 목록·단건(`id`, 제목, 이미지 URL, 시각), 본인 것만 |
 | POST | `/api_root/sessions/` | F1·F2 | 공부 시작 (과목·제목) |
 | GET | `/api_root/sessions/active/` | F1 | Edge·Android가 현재 세션 조회 |
 | POST | `/api_root/sessions/<id>/live/` | F1 | Edge 상태·누적값·미리보기 |
@@ -89,10 +98,12 @@ Android ─HTTP GET─> /api_root/Post/ (목록, 이미지 URL), GET/PUT /api_ro
 | `UserSettings` | daily_goal_min, phone_threshold_sec, away_threshold_sec, phone_alert | User 1:1 |
 | `Post` (기존) | + session(1:1, 선택) | 세션 종료 시 썸네일로 자동 게시 → Image Blog·이미지 API와 연결 |
 
-## 6. 인증 [설계]
+## 6. 인증 [현재, Phase 1]
 
-- DRF `TokenAuthentication` + `SessionAuthentication`(웹). 기본 권한 `IsAuthenticated`, 객체는 소유자만.
-- Edge는 사용자 계정의 토큰으로 동작: 시작 시 `STUDYLENS_USERNAME`/`STUDYLENS_PASSWORD` 환경변수로 토큰 발급(강의 코드 방식) 또는 `STUDYLENS_TOKEN`. 값은 저장소에 두지 않는다.
+- DRF `TokenAuthentication`(Edge·Android) + `SessionAuthentication`(웹 브라우저). 기본 권한 `IsAuthenticated`, 조회 범위는 `author=request.user`(남의 데이터는 404).
+- Edge: 시작 시 `STUDYLENS_USERNAME`/`STUDYLENS_PASSWORD` 환경변수로 `POST /api-token-auth/`(강의 코드 흐름) → `Authorization: Token <key>`. 값은 저장소에 두지 않는다.
+- Android: 로그인 화면에서 토큰 발급 → 앱 전용 SharedPreferences(`AuthStore`)에 토큰만 저장. 401이면 토큰 삭제 후 로그인 화면.
+- 한계: `/media/` 파일 URL 자체는 인증 없이 열림(정적 서빙). 영상 접근 차단은 F2에서 결정.
 - 조회용 데모 계정: 권한 낮은 일반 계정, 다른 곳에 쓰지 않는 비밀번호를 `url.txt`에만 기록(사용자 결정 2026-12-02).
 
 ## 7. 영상 저장 [설계]

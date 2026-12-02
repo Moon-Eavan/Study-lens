@@ -2,6 +2,17 @@
     <string name="app_name">PhotoViewer</string>
 
     <!-- MainActivity -->
+    <!-- 추가(Phase 1, 2-1): 로그인 -->
+    <string name="login_title">StudyLens 로그인</string>
+    <string name="login_subtitle">StudyLens 계정으로 로그인하세요.</string>
+    <string name="login_username">아이디</string>
+    <string name="login_password">비밀번호</string>
+    <string name="login_button">로그인</string>
+    <string name="login_error_empty">아이디와 비밀번호를 입력해 주세요.</string>
+    <string name="login_error_invalid">아이디 또는 비밀번호를 다시 확인해 주세요.</string>
+    <string name="login_error_network">서버에 연결할 수 없어요.</string>
+    <string name="action_logout">로그아웃</string>
+    <string name="session_expired">로그인이 만료되었어요. 다시 로그인해 주세요.</string>
     <string name="main_title">Photo Blog</string>
     <string name="main_subtitle">일상의 순간을 사진과 함께</string>
     <string name="search_hint">제목/본문 검색</string>

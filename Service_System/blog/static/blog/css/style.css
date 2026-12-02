@@ -614,3 +614,11 @@ h1, h2, h3, p { margin: 0; }
     .nav-link { padding: 6px 6px; }
     .nav-user { max-width: 96px; }
 }
+
+/* 추가(Phase 1): 로그아웃 버튼, 상세 화면 수정·삭제 버튼 */
+.nav-logout { margin: 0; }
+.nav-logout-btn { border: 0; background: transparent; font: inherit; cursor: pointer; }
+.detail-actions { display: flex; gap: 8px; align-items: center; }
+.detail-actions form { margin: 0; }
+.btn-danger { background: #dc3d4f; color: #fff; border: 1px solid #dc3d4f; }
+.btn-danger:hover { background: #c22f40; }

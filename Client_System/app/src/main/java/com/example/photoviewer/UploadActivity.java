@@ -130,6 +130,7 @@ public class UploadActivity extends AppCompatActivity {
                 conn.setConnectTimeout(10000);
                 conn.setReadTimeout(15000);
                 conn.setRequestProperty("Content-Type", "multipart/form-data; boundary=" + boundary);
+                AuthStore.authorize(conn);  // 추가(Phase 1, 2-3): 게시 API 토큰 인증
 
                 try (OutputStream os = conn.getOutputStream()) {
                     // author는 서버(BlogImages.perform_create)가 결정하므로 보내지 않는다.

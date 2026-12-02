@@ -19,6 +19,7 @@ import androidx.work.Worker;
 import androidx.work.WorkerParameters;
 
 import com.example.photoviewer.ApiConfig;
+import com.example.photoviewer.AuthStore;
 import com.example.photoviewer.MainActivity;
 
 import org.json.JSONArray;
@@ -62,6 +63,11 @@ public class PostSyncWorker extends Worker {
     @Override
     public Result doWork() {
         Context context = getApplicationContext();
+        // 추가(Phase 1, 2-1): 로그아웃 상태면 서버에 요청하지 않는다 (401 반복 방지)
+        AuthStore.init(context);
+        if (!AuthStore.isLoggedIn()) {
+            return Result.success();
+        }
 
         Set<String> currentKeys;
         Map<String, String> titleByKey = new HashMap<>();
@@ -73,8 +79,13 @@ public class PostSyncWorker extends Worker {
             conn.setRequestMethod("GET");
             conn.setConnectTimeout(5000);
             conn.setReadTimeout(5000);
+            AuthStore.authorize(conn);  // 추가(Phase 1, 2-3): 게시 API 토큰 인증
 
             int responseCode = conn.getResponseCode();
+            if (responseCode == HttpURLConnection.HTTP_UNAUTHORIZED) {
+                // 추가(Phase 1): 토큰이 유효하지 않으면 재시도하지 않는다 (앱을 열 때 다시 로그인)
+                return Result.success();
+            }
             if (responseCode != HttpURLConnection.HTTP_OK) {
                 Log.w(TAG, "GET 실패: HTTP " + responseCode);
                 return Result.retry();

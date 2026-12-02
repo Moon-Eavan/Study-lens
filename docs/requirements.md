@@ -12,15 +12,15 @@ PPT 4쪽(요구조건)·8쪽(조건대비표)·12쪽(자유 기능 총괄표)의
 | 1-1 | YoloV5 pretrained model 사용 (대체 가능) | 구현됨 | X | O (upstream) | `Edge_System/yolov5/detect.py` · `run()` · 174 `DetectMultiBackend(weights=yolov5s.pt)` | 유지 | BEFORE-01 | B-01 | `a7c57f3` |
 | 1-2 | MS COCO 80가지 객체 검출 (대체 가능) | 구현됨 | X | O (upstream) | `detect.py` · `names = model.names`(80개), `monitorconfig.py` · `MonitorConfig.__init__` 14 (`available_classes`) | 유지. F1은 person·cell phone 중심으로 판단하되 80클래스 검출은 그대로 | 계획 | 계획 | |
 | 1-3 | 한 종류의 객체를 동일 객체로 보는 Change Detection (대체 가능) | 구현됨 (클래스 단위 0→1) | 계획: 확장 | O (강의 코드) | `Edge_System/yolov5/changedetection.py` · `ChangeDetection.add()` 42, `detect.py` 250·264·293 | F1 상태 변화 감지(STUDYING/PHONE/AWAY/UNAVAILABLE 전이)로 확장. 기존 0→1 로직을 지울지 유지할지 Phase 2에서 결정하고 이유 기록 | 계획 | 계획 | |
-| 1-4 | 게시를 위한 HTTP REST API 사용 | 일부 (토큰 없음) | X | O | `changedetection.py` · `upload()` 91, `requests.post` 110 | 토큰 인증 헤더 추가, 세션 결과 업로드 | BEFORE-02 | B-07 | |
+| 1-4 | 게시를 위한 HTTP REST API 사용 | 구현됨 (Phase 1: 토큰 인증 게시) | X | O (강의 코드) | `Edge_System/yolov5/changedetection.py` · `get_token()` 33, `auth_headers()` 51, `upload()` 130 | F2에서 세션 결과 업로드 추가 | T1-02, T1-03 | 계획 | |
 | 1-5 | 자유 기능 | — | — | — | — | F1, F2 | | | |
-| 2-1 | 사용자 보안 기능 (보안키를 이용한 로그인) | **미구현** (인증 설정·`/api-token-auth/` 없음, 익명 POST 201·DELETE 204 확인) | — | X | — | DRF Token 인증, 토큰 발급 API, 웹 로그인, 권한(본인 데이터만) | BEFORE-02 | B-07 | |
-| 2-2 | Image Blog 및 관리 기능 | 일부 (웹 목록·상세·작성·수정 있음, 삭제 없음, API 권한 없음) | X | O (공통평가 01) | `Service_System/blog/views.py` · `post_list` 68, `post_detail` 73, `post_new` 79, `post_edit` 94 | 로그인 사용자 기준 관리, 삭제, 공부 기록 게시물로 확장 | T0-01 | 계획 | |
-| 2-3 | 게시를 위한 HTTP REST API 제공 | 일부 (인증 없음) | X | O | `blog/views.py` · `BlogImages(ModelViewSet)` 15, `blog/urls.py` router `Post` | 인증 적용 | T0-01 | B-03 | |
-| 2-4 | Image 목록, 획득을 위한 HTTP REST API 제공 (신규) | 미구현 (일반 GET만, 응답에 `id` 없음) | — | X | — | 이미지 목록 API·이미지 획득 API 신규 (썸네일 포함, 인증) | 계획 | 계획 | |
+| 2-1 | 사용자 보안 기능 (보안키를 이용한 로그인) | 구현됨 (Phase 1) | X | X (신규) | `Service_System/mysite/settings.py` `REST_FRAMEWORK` 153, `mysite/urls.py` `api-token-auth/` 26·`accounts/` 28, `blog/views.py` 본인 데이터 필터 | — | BEFORE-02, T1-01, T1-03, T1-05 | 적용 전 B-07, 적용 후 계획 | |
+| 2-2 | Image Blog 및 관리 기능 | 구현됨 (Phase 1: 로그인·본인 글 관리·삭제 추가) | X | O (공통평가 01) | `Service_System/blog/views.py` · `post_list` 90, `post_detail` 96, `post_new` 102, `post_edit` 117, `post_delete` 134 | F2에서 공부 기록 게시물로 확장 | T1-01 | 계획 | |
+| 2-3 | 게시를 위한 HTTP REST API 제공 | 구현됨 (Phase 1: 토큰 인증·본인 글만) | X | O | `blog/views.py` · `BlogImages` 20 (`get_queryset` 25, `perform_create` 29), `blog/urls.py` 7 | — | T1-01, T1-02 | 계획 | |
+| 2-4 | Image 목록, 획득을 위한 HTTP REST API 제공 (신규) | 구현됨 (Phase 1) | X | X (신규) | `blog/views.py` · `ImageViewSet` 37 (`get_queryset` 47, `file` 55), `blog/serializers.py` · `ImageSerializer` 20, `blog/urls.py` 8 — `GET /api_root/images/`, `/images/<id>/`, `/images/<id>/file/` | F2 썸네일도 이 API로 제공 | T1-01, T1-04 | 계획 | |
 | 2-5 | 자유 기능 | — | — | — | — | F1, F2, F3 | | | |
-| 3-1 | Image list view 기능 | 구현됨 (RecyclerView) | X | O (공통평가 01) | `Client_System/.../MainActivity.java`, `ImageAdapter.java` · `onBindViewHolder` 45 | 새 UI(공부 기록 목록)로 이식 | 계획 | 계획 | |
-| 3-2 | Image 목록, 획득을 위한 HTTP REST API 사용 (신규) | 미구현 (`/api_root/Post/` 토큰 없이 호출, `MainActivity` `FetchPostsTask` 426) | — | 일부 | — | 2-4 API를 토큰으로 호출 | 계획 | 계획 | |
+| 3-1 | Image list view 기능 | 구현됨 (공통평가 01 RecyclerView, Phase 1에서 이미지 API로 데이터 교체) | X | O (공통평가 01) | `Client_System/app/src/main/java/com/example/photoviewer/MainActivity.java` `FetchPostsTask`, `ImageAdapter.java` `onBindViewHolder` 45 | Phase 5에서 공부 기록 목록 UI로 이식 | T1-05 | 계획 | |
+| 3-2 | Image 목록, 획득을 위한 HTTP REST API 사용 (신규) | 구현됨 (Phase 1) | X | 일부 (기존 HttpURLConnection 코드) | `MainActivity.java` `startSync` 432(목록 API), 460(토큰), 511–515(획득 API), `DetailActivity.java` 122, `AuthStore.java`, `LoginActivity.java` `LoginTask` 75 | — | T1-05 | 계획 | |
 | 3-3 | 공통+추가 기능 사용자 시나리오 및 UI (신규) | 미구현 | — | X | — | Figma 기반 로그인·홈·측정·기록·통계·설정 | 계획 | 계획 | |
 | 3-4 | 자유 기능 | — | — | — | — | F1, F2, F3 | | | |
 

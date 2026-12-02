@@ -1,45 +1,65 @@
-from django.contrib.auth import get_user_model
+import mimetypes
+
 from django.contrib.auth.decorators import login_required
+from django.db.models import Q
+from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+from django.views.decorators.http import require_POST
 from rest_framework import generics, viewsets
+from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .clip_storage import enforce_clip_storage_limit
 from .forms import PostForm
 from .models import MonitorConfig, Post
-from .serializers import MonitorConfigSerializer, PostSerializer, validate_class_list
+from .serializers import ImageSerializer, MonitorConfigSerializer, PostSerializer, validate_class_list
 
 
 class BlogImages(viewsets.ModelViewSet):
-    queryset = Post.objects.all()
+    """GET/POST /api_root/Post/ (2-3). 수정(Phase 1, 2-1): 토큰·세션 인증 사용자만, 본인 게시물만 조회·수정·삭제."""
+
     serializer_class = PostSerializer
 
+    def get_queryset(self):
+        # 다른 사용자의 게시물은 목록에 나오지 않고 단건 요청은 404
+        return Post.objects.filter(author=self.request.user).order_by('pk')
+
     def perform_create(self, serializer):
-        # Android Client는 로그인 기능이 없어 request.user가 없다(AnonymousUser).
-        # 로그인된 요청(예: 브라우저에서 세션 인증된 요청)이면 그 사용자를,
-        # 아니면 DB에서 동적으로 찾은 기본 작성자를 사용한다.
-        # 특정 PK를 하드코딩하지 않으므로 db.sqlite3가 없는 새 환경에서도 그대로 동작한다.
-        if self.request.user.is_authenticated:
-            serializer.save(author=self.request.user)
-        else:
-            serializer.save(author=self._resolve_default_author())
+        # 수정(Phase 1): 인증이 필수가 되어 익명 요청용 기본 작성자(_resolve_default_author)를 없애고 로그인 사용자를 작성자로 지정
+        serializer.save(author=self.request.user)
         # ID 10 기능 B: 클립이 추가되면 총용량 상한을 확인해 오래된 클립부터 정리
         if serializer.instance.clip:
             enforce_clip_storage_limit()
 
-    @staticmethod
-    def _resolve_default_author():
-        User = get_user_model()
-        author = User.objects.filter(is_superuser=True).order_by('id').first()
-        if author is None:
-            author = User.objects.order_by('id').first()
-        if author is None:
-            # 사용자가 하나도 없는 완전히 비어있는 DB에서도 업로드가 실패하지 않도록
-            # 전용 계정을 자동 생성한다 (로그인 불가능한 시스템 계정, 비밀번호 없음).
-            author = User.objects.create_user(username='mobile_uploader')
-        return author
+
+class ImageViewSet(viewsets.ReadOnlyModelViewSet):
+    """추가(Phase 1, 2-4): 이미지 목록·획득 API. 본인 게시물 중 이미지가 있는 것만, 최신순.
+
+    GET /api_root/images/            목록 (?q= 제목·본문 검색)
+    GET /api_root/images/<id>/       단건 정보
+    GET /api_root/images/<id>/file/  이미지 파일 바이트 (토큰 인증 필요)
+    """
+
+    serializer_class = ImageSerializer
+
+    def get_queryset(self):
+        queryset = Post.objects.filter(author=self.request.user).exclude(image='').order_by('-created_date')
+        q = self.request.query_params.get('q', '').strip()
+        if q:
+            queryset = queryset.filter(Q(title__icontains=q) | Q(text__icontains=q))
+        return queryset
+
+    @action(detail=True, methods=['get'])
+    def file(self, request, pk=None):
+        post = self.get_object()
+        try:
+            image = post.image.open('rb')
+        except FileNotFoundError:
+            raise Http404('이미지 파일이 없습니다.')
+        content_type = mimetypes.guess_type(post.image.name)[0] or 'application/octet-stream'
+        return FileResponse(image, content_type=content_type)
 
 
 class MonitorConfigView(generics.RetrieveUpdateAPIView):
@@ -65,13 +85,16 @@ class EdgeHeartbeatView(APIView):
         return Response(MonitorConfigSerializer(config).data)
 
 
+# 수정(Phase 1, 2-1·2-2): 웹 블로그도 로그인 사용자 본인 게시물만 보고 관리한다
+@login_required
 def post_list(request):
-    posts = Post.objects.all().order_by('-created_date')
+    posts = Post.objects.filter(author=request.user).order_by('-created_date')
     return render(request, 'blog/post_list.html', {'posts': posts})
 
 
+@login_required
 def post_detail(request, pk):
-    post = get_object_or_404(Post, pk=pk)
+    post = get_object_or_404(Post, pk=pk, author=request.user)
     return render(request, 'blog/post_detail.html', {'post': post})
 
 
@@ -92,15 +115,24 @@ def post_new(request):
 
 @login_required
 def post_edit(request, pk):
-    post = get_object_or_404(Post, pk=pk)
+    # 수정(Phase 1): 기존에는 누구의 글이든 수정하고 작성자를 편집자로 바꿨다 → 본인 글만 수정, 작성자 유지
+    post = get_object_or_404(Post, pk=pk, author=request.user)
     if request.method == 'POST':
         form = PostForm(request.POST, request.FILES, instance=post)
         if form.is_valid():
             post = form.save(commit=False)
-            post.author = request.user
             post.published_date = timezone.now()
             post.save()
             return redirect('post_detail', pk=post.pk)
     else:
         form = PostForm(instance=post)
     return render(request, 'blog/post_edit.html', {'form': form})
+
+
+@login_required
+@require_POST
+def post_delete(request, pk):
+    """추가(Phase 1, 2-2): 게시물 삭제 (POST만, 본인 글만). 이미지·클립 파일은 signals.delete_post_files가 지운다."""
+    post = get_object_or_404(Post, pk=pk, author=request.user)
+    post.delete()
+    return redirect('post_list')

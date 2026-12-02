@@ -14,18 +14,46 @@ class ChangeDetection:
     result_prev = []
     # 수정: 서버 주소를 환경변수로 관리 (로컬/PythonAnywhere 전환 시 코드 수정 불필요)
     HOST = os.environ.get('PHOTOBLOG_HOST', 'http://127.0.0.1:8000')
-    # 수정: 현재 서버에는 /api-token-auth/와 JWT 인증이 없어 username/password/token을 사용하지 않는다
+    # 수정(Phase 1, 2-1·1-4): 강의 코드의 계정·토큰 방식을 다시 사용한다. 계정은 환경변수로만 받는다(저장소에 비밀번호를 두지 않음)
+    username = os.environ.get('STUDYLENS_USERNAME', '')
+    password = os.environ.get('STUDYLENS_PASSWORD', '')
+    token = ''
     title = ''
     text = ''
 
     def __init__(self, names):
         self.result_prev = [0 for i in range(len(names))]
-        # 수정: 토큰 발급 요청 제거 (없는 URL이라 시작 시 404로 실패함)
         print('ChangeDetection: 서버', self.HOST)
+        self.token = self.get_token()  # 수정(Phase 1): 강의 코드처럼 시작 시 /api-token-auth/로 토큰 발급
         # 추가(ID 10 기능 A): 원격 감시 설정, 클래스별 마지막 등록 시각
-        self.config = MonitorConfig(self.HOST, names)
+        self.config = MonitorConfig(self.HOST, names, self.auth_headers())  # 수정(Phase 1): 토큰 헤더 전달
         self.last_sent = [0.0 for i in range(len(names))]
         self.recorder = ClipRecorder()  # 추가(ID 10 기능 B): 이벤트 전후 클립
+
+    def get_token(self):
+        """추가(Phase 1, 2-1): username/password → 토큰. 강의 코드는 실패 시 예외로 멈췄지만, 여기서는 출력 후 검출을 계속한다."""
+        if not self.username or not self.password:
+            print('ChangeDetection: STUDYLENS_USERNAME/STUDYLENS_PASSWORD 환경변수가 없어 토큰 없이 실행 - 서버가 401로 거부함')
+            return ''
+        try:
+            res = requests.post(self.HOST + '/api-token-auth/', {
+                'username': self.username,
+                'password': self.password,
+            }, timeout=5)
+            res.raise_for_status()
+            token = res.json()['token']  # 토큰 저장
+        except (requests.RequestException, ValueError, KeyError) as e:
+            print('ChangeDetection: 토큰 발급 실패 -', e)
+            return ''
+        print('ChangeDetection: 토큰 발급 성공 (사용자 {0}, 토큰 앞 4자리 {1}…)'.format(self.username, token[:4]))  # 토큰 전체는 출력하지 않음
+        return token
+
+    def auth_headers(self):
+        # 수정(Phase 1): 강의 코드의 'JWT ' 대신 DRF TokenAuthentication 형식 'Token <key>'
+        headers = {'Accept': 'application/json'}
+        if self.token:
+            headers['Authorization'] = 'Token ' + self.token
+        return headers
 
     def allowed(self, names, i):
         # 추가(ID 10 기능 A): 감시 OFF이거나 재등록 대기시간 안이면 등록하지 않는다 (검출 상태는 계속 갱신)
@@ -99,8 +127,7 @@ class ChangeDetection:
             print('ChangeDetection: 클립 인코딩 실패, 사진만 전송 -', e)
             clip_path = None
 
-        # 수정: 인증 헤더 제거
-        headers = {'Accept': 'application/json'}
+        headers = self.auth_headers()  # 수정(Phase 1, 1-4): 토큰 인증 헤더로 게시
         # 수정: 파일 핸들 닫기, timeout 지정, 서버 오류가 나도 검출 루프는 계속 진행
         try:
             with contextlib.ExitStack() as stack:

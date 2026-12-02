@@ -3,7 +3,7 @@
 YOLOv5 객체 탐지로 **순공부 시간**을 측정하고, 공부 시작부터 종료까지 **전체 영상**을 녹화해 공부 기록으로 자동 게시하며, 누적 기록을 **통계**로 보여주는 Edge–Service–Client 서비스입니다.
 모바일/웹서비스 기말 프로젝트입니다. 공통평가 02 [AI-Intrusion-Detection](https://github.com/Moon-Eavan/AI-Intrusion-Detection)을 기반으로 확장합니다.
 
-> **진행 상태 (2026-12-02):** Phase 0 — 적용 전 측정·폴더 구조·문서 정리 완료. 다음은 Phase 1(토큰 로그인, 이미지 목록·획득 API). 상세: [`docs/implementation-plan.md`](docs/implementation-plan.md)
+> **진행 상태 (2026-12-03):** Phase 0 완료. Phase 1(토큰 로그인, 이미지 목록·획득 API, Edge 토큰 게시, Android 로그인) 구현·자동 검증 완료. 다음은 PythonAnywhere 배포 점검과 F1. 상세: [`docs/implementation-plan.md`](docs/implementation-plan.md)
 
 - 서비스 URL: `https://hoynola.pythonanywhere.com` (StudyLens 배포 전, 현재는 공통평가 02 서비스)
 - 소스코드: `https://github.com/Moon-Eavan/Study-lens`
@@ -29,8 +29,9 @@ Study-lens/
 | `DJANGO_DEBUG` | Service | `True`(기본, 로컬) / `False`(배포) |
 | `CLIP_STORAGE_LIMIT_MB` | Service | 이전 과제 이벤트 클립 보관 상한(MB, 기본 200) |
 | `PHOTOBLOG_HOST` | Edge | 서버 주소 (로컬 `http://127.0.0.1:8000`, 클라우드 `https://hoynola.pythonanywhere.com`) |
+| `STUDYLENS_USERNAME`, `STUDYLENS_PASSWORD` | Edge | 서비스 계정. 시작 시 `/api-token-auth/`로 토큰을 받아 게시에 사용 |
 
-Phase 1에서 Edge 인증용 변수(`STUDYLENS_USERNAME`, `STUDYLENS_PASSWORD`)가 추가될 예정입니다. 목록은 [`.env.example`](.env.example).
+목록은 [`.env.example`](.env.example).
 
 ## 실행 방법
 
@@ -53,6 +54,8 @@ cd Edge_System/yolov5
 python3.9 -m venv venv && source venv/bin/activate
 pip install -r requirements.txt -c <(echo "numpy<2")
 pip install imageio imageio-ffmpeg -c <(echo "numpy<2")
+export STUDYLENS_USERNAME=<서비스 아이디>
+read -s STUDYLENS_PASSWORD && export STUDYLENS_PASSWORD   # 화면에 표시되지 않게 입력
 PHOTOBLOG_HOST=http://127.0.0.1:8000 python detect.py --source 0
 ```
 
@@ -72,3 +75,13 @@ macOS에서 `Failed to open 0`이면 시스템 설정 → 개인정보 보호 �
 ## 보안
 
 비밀번호·토큰·`SECRET_KEY`·키 파일은 저장소에 올리지 않습니다. Git 제외: `venv/`, `.env`, `db.sqlite3`, `media/`, `runs/`, `*.pt`, Android `build/`·`local.properties`.
+
+## 주요 API (요약)
+
+| Method | 경로 | 설명 |
+| --- | --- | --- |
+| POST | `/api-token-auth/` | 아이디·비밀번호 → 토큰 |
+| GET/POST | `/api_root/Post/` | 게시물 목록·등록 (토큰, 본인 것만) |
+| GET | `/api_root/images/`, `/api_root/images/<id>/`, `/api_root/images/<id>/file/` | 이미지 목록·단건·파일 (토큰, 본인 것만) |
+
+전체 목록: [`docs/architecture.md`](docs/architecture.md)

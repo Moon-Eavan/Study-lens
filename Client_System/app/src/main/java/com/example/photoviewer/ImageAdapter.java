@@ -86,7 +86,7 @@ public class ImageAdapter extends RecyclerView.Adapter<ImageAdapter.ImageViewHol
             intent.putExtra(DetailActivity.EXTRA_TITLE, postItem.getTitle());
             intent.putExtra(DetailActivity.EXTRA_TEXT, postItem.getText());
             intent.putExtra(DetailActivity.EXTRA_DATE, postItem.getDisplayDate());
-            intent.putExtra(DetailActivity.EXTRA_IMAGE_URL, postItem.getImageUrl());
+            intent.putExtra(DetailActivity.EXTRA_IMAGE_URL, postItem.getImageFetchUrl());  // 수정(Phase 1, 3-2): 이미지 획득 API
             intent.putExtra(DetailActivity.EXTRA_FAVORITE, postItem.isFavorite());
             intent.putExtra(DetailActivity.EXTRA_CLIP_URL, postItem.hasClip() ? postItem.getClipUrl() : null);
             intent.putExtra(DetailActivity.EXTRA_CLIP_EXPIRED, postItem.isClipExpired());

@@ -21,7 +21,7 @@ PPT 표 4칸(사용한 도구 / 맡긴 범위 / 결과를 검증한 방법 / 본
 | --- | --- |
 | 도구 | Claude Code (Claude Opus 5.5) |
 | 맡긴 범위 | 저장소·문서·코드 분석, PPT 양식 v2.0 텍스트 추출, Figma Make 소스(`App.tsx`, `index.css`) 읽기, 적용 전 측정 진행(서버·`detect.py` 실행/종료, 화면 캡처), 측정값 집계, 폴더 이름 변경(`git mv`), 문서 작성(CLAUDE.md, README.md, docs/*) |
-| AI가 작성·수정한 코드 | 없음 (코드 변경 없음. `.gitignore` 경로 3줄만 `PhotoBlogServer/` → `Service_System/`) |
+| AI가 작성·수정한 코드 | 없음 (코드 변경 없음. `.gitignore` 경로 5줄만 `PhotoBlogServer/` → `Service_System/`) |
 | 검증 명령 | `python manage.py test blog` (50 OK), DB 조회로 게시물 11건·시각 집계, ffmpeg로 클립 11개·`0.mp4` 길이 측정, `git status`로 이름 변경 245건 확인, `git check-ignore`로 DB·venv·모델·runs 제외 확인 |
 | 테스트 입력 | 사용자 본인 웹캠, 5분 시나리오 (`evidence-checklist.md`) |
 | 실제 결과 | `test-results.md` BEFORE-01~04 |
@@ -29,5 +29,20 @@ PPT 표 4칸(사용한 도구 / 맡긴 범위 / 결과를 검증한 방법 / 본
 | 캡처 방식 | Claude가 macOS `screencapture`로 실행 중인 iTerm2·Chrome 화면을 찍고, 이미지를 열어 경로·시각 표시와 가독성 확인 |
 | 사용자 직접 확인 필요 | 캡처 파일 내용 최종 확인 (`../Study-lens-docs/captures/`) — 미확인 |
 | 사용자 직접 수정 | 없음 |
-| 관련 커밋 | (Phase 0 커밋 후 기입) |
+| 관련 커밋 | `14c2cdb` (커밋은 사용자가 직접 실행) |
 | 증빙 ID | B-01 ~ B-08 |
+
+### AI-02 — 2026-12-03 · Phase 1 공통 요구조건 (2-1, 2-2, 2-3, 2-4, 1-4, 3-1, 3-2)
+
+| 항목 | 내용 |
+| --- | --- |
+| 도구 | Claude Code (Claude Opus 5.5) |
+| 맡긴 범위 | `Service_System/mysite/settings.py`·`urls.py`, `blog/views.py`·`serializers.py`·`urls.py`·`tests.py`·템플릿(토큰 인증, 이미지 API, 웹 로그인·삭제), `Edge_System/yolov5/changedetection.py`·`monitorconfig.py`(토큰 발급·헤더), `Client_System` `AuthStore`·`LoginActivity`·`MainActivity` 등(로그인, 이미지 API 사용) |
+| AI가 작성·수정한 코드 | `development-log.md` DEV-03 표 전체 (신규 파일 4개, 수정 파일 22개) |
+| 검증 명령 | `manage.py test blog`(73 OK), 임시 서버 8765 + `detect.py`(정상·잘못된 비밀번호·환경변수 없음), curl로 사용자별 이미지 API, `gradlew assembleDebug`, `adb`로 에뮬레이터 로그인·동기화·상세·로그아웃 조작과 `screencap` 확인 |
+| 테스트 입력 | 자동 검증은 샘플 이미지로 만든 10초 영상과 테스트 계정 `edge3591`·`other3591`(임시 DB, 비밀번호는 임의 생성·저장소 밖) |
+| 실제 결과 | `test-results.md` T1-01~T1-06 PASS |
+| 검증 주체 | Claude 자동. 사용자 직접 검증은 아직 없음 (T1-07·T1-08 NOT TESTED) |
+| 사용자 직접 확인 필요 | 본인 계정으로 웹 로그인·Android 로그인, 웹캠 게시 — 미확인 |
+| 사용자 직접 수정 | 없음 |
+| 관련 커밋 | (사용자 커밋 후 기입) |

@@ -46,6 +46,7 @@ public final class MonitorConfigApi {
             conn.setConnectTimeout(5000);
             conn.setReadTimeout(5000);
             conn.setRequestProperty("Accept", "application/json");
+            AuthStore.authorize(conn);  // 추가(Phase 1, 2-1): 설정 API 토큰 인증
             if (body != null) {
                 conn.setDoOutput(true);
                 conn.setRequestProperty("Content-Type", "application/json; charset=utf-8");

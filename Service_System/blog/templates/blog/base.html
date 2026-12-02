@@ -14,15 +14,21 @@
                 Photo Blog
             </a>
             <nav class="nav">
-                <a class="nav-link" href="{% url 'post_list' %}">홈</a>
-                <a class="nav-link" href="{% url 'post_new' %}">새 게시물 작성</a>
                 {% if user.is_authenticated %}
+                    <a class="nav-link" href="{% url 'post_list' %}">홈</a>
+                    <a class="nav-link" href="{% url 'post_new' %}">새 게시물 작성</a>
                     <span class="nav-user" title="로그인 사용자">
                         <span class="avatar" aria-hidden="true">{{ user.username|first|upper }}</span>
                         {{ user.username }}
                     </span>
+                    {# 추가(Phase 1, 2-1): 로그아웃은 POST (Django 4.2 LogoutView) #}
+                    <form method="POST" action="{% url 'logout' %}" class="nav-logout">
+                        {% csrf_token %}
+                        <button type="submit" class="nav-link nav-logout-btn">로그아웃</button>
+                    </form>
                 {% else %}
-                    <a class="nav-user nav-login" href="{% url 'admin:login' %}?next={{ request.path|urlencode }}">로그인</a>
+                    {# 수정(Phase 1): admin 로그인 대신 서비스 로그인 화면 #}
+                    <a class="nav-user nav-login" href="{% url 'login' %}">로그인</a>
                 {% endif %}
             </nav>
         </div>

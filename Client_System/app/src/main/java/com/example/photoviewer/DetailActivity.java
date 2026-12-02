@@ -119,6 +119,7 @@ public class DetailActivity extends AppCompatActivity {
             try {
                 URL url = new URL(urls[0]);
                 conn = (HttpURLConnection) url.openConnection();
+                AuthStore.authorize(conn);  // 추가(Phase 1, 3-2): 이미지 획득 API 토큰 인증
                 conn.setConnectTimeout(5000);
                 conn.setReadTimeout(5000);
 

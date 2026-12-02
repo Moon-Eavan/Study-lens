@@ -9,6 +9,7 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 from rest_framework import status
+from rest_framework.authtoken.models import Token
 from rest_framework.test import APITestCase
 
 from .models import MonitorConfig, Post
@@ -38,12 +39,14 @@ class PostApiTests(APITestCase):
 
     POST_LIST_URL = '/api_root/Post/'
 
-    REQUIRED_FIELDS = ['author', 'title', 'text', 'created_date', 'published_date', 'image']
+    REQUIRED_FIELDS = ['id', 'author', 'title', 'text', 'created_date', 'published_date', 'image']
 
     @classmethod
     def setUpTestData(cls):
         User = get_user_model()
         cls.author = User.objects.create_user(username='api_test_author', password='unused-pw')
+        # 수정(Phase 1, 2-1): API는 토큰 인증 사용자만 사용하므로 테스트 사용자의 토큰을 만든다
+        cls.token = Token.objects.create(user=cls.author)
         cls.post1 = Post.objects.create(
             author=cls.author,
             title='자동 테스트 게시물 1',
@@ -54,6 +57,9 @@ class PostApiTests(APITestCase):
             title='자동 테스트 게시물 2',
             text='자동 테스트용 본문 2',
         )
+
+    def setUp(self):
+        self.client.credentials(HTTP_AUTHORIZATION='Token ' + self.token.key)
 
     def test_get_post_list_returns_200(self):
         response = self.client.get(self.POST_LIST_URL)
@@ -116,7 +122,7 @@ class PostApiTests(APITestCase):
 
     def test_post_create_post_ignores_client_supplied_author(self):
         # author는 read_only_fields이므로 클라이언트가 보낸 값과 무관하게
-        # 서버가 _resolve_default_author()로 결정한 작성자가 저장되어야 한다.
+        # 토큰의 사용자(로그인 사용자)가 작성자로 저장되어야 한다. (수정 Phase 1)
         other_author = get_user_model().objects.create_user(username='someone_else')
         payload = {
             'title': 'author 무시 확인용 제목',
@@ -127,6 +133,7 @@ class PostApiTests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
         created = Post.objects.get(title=payload['title'])
         self.assertNotEqual(created.author_id, other_author.pk)
+        self.assertEqual(created.author_id, self.author.pk)
 
     def test_post_create_post_missing_title_returns_400(self):
         payload = {
@@ -153,10 +160,9 @@ class PostApiTests(APITestCase):
         response = self.client.get(f'{self.POST_LIST_URL}999999/')
         self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
 
-    def test_post_create_authenticated_user_sets_author_to_logged_in_user(self):
-        # perform_create()의 "로그인된 요청" 분기(self.request.user.is_authenticated)를 검증한다.
-        # Android Client는 항상 비로그인 상태로 호출하지만, 브라우저에서 세션 인증된 요청이
-        # 들어오는 경우에는 _resolve_default_author() 대신 실제 로그인 사용자가 author가 되어야 한다.
+    def test_post_create_with_browser_session_sets_author_to_logged_in_user(self):
+        # 브라우저(세션 인증)로 API를 호출해도 로그인 사용자가 작성자가 된다 (SessionAuthentication)
+        self.client.credentials()
         self.client.login(username='api_test_author', password='unused-pw')
         payload = {
             'title': '로그인 사용자 API 작성 확인용 제목',
@@ -167,19 +173,40 @@ class PostApiTests(APITestCase):
         created = Post.objects.get(title=payload['title'])
         self.assertEqual(created.author_id, self.author.pk)
 
-    def test_post_create_with_no_existing_users_auto_creates_default_author(self):
-        # perform_create() -> _resolve_default_author()의 세 번째 분기(슈퍼유저도, 일반
-        # 사용자도 전혀 없는 완전히 빈 DB)를 검증한다. 이 분기는 'mobile_uploader' 계정을
-        # 자동 생성해 업로드가 실패하지 않도록 하므로, 실제로 그렇게 동작하는지 확인한다.
-        get_user_model().objects.all().delete()
-        payload = {
-            'title': '사용자 없음 상태에서 작성',
-            'text': '사용자 없음 상태에서 작성한 본문',
-        }
-        response = self.client.post(self.POST_LIST_URL, payload)
-        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
-        created = Post.objects.get(title=payload['title'])
-        self.assertEqual(created.author.username, 'mobile_uploader')
+    # 수정(Phase 1, 2-1): 기존 test_post_create_with_no_existing_users_auto_creates_default_author는
+    # 익명 업로드용 기본 작성자(mobile_uploader 자동 생성)를 검증했으나, 인증이 필수가 되어 해당 코드와 함께 삭제했다.
+    # 대신 익명·잘못된 토큰 요청이 거부되는지 검증한다.
+    def test_anonymous_get_returns_401(self):
+        self.client.credentials()
+        response = self.client.get(self.POST_LIST_URL)
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+
+    def test_anonymous_post_returns_401_and_creates_nothing(self):
+        self.client.credentials()
+        response = self.client.post(self.POST_LIST_URL, {'title': '익명 게시 3591', 'text': '익명'})
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+        self.assertFalse(Post.objects.filter(title='익명 게시 3591').exists())
+
+    def test_wrong_token_returns_401(self):
+        self.client.credentials(HTTP_AUTHORIZATION='Token ' + '0' * 40)
+        response = self.client.post(self.POST_LIST_URL, {'title': '잘못된 토큰 3591', 'text': 'x'})
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+        self.assertFalse(Post.objects.filter(title='잘못된 토큰 3591').exists())
+
+    def test_other_users_posts_are_hidden_and_protected(self):
+        other = get_user_model().objects.create_user(username='api_other', password='unused-pw')
+        other_post = Post.objects.create(author=other, title='다른 사용자 글', text='비공개')
+        titles = {item['title'] for item in self.client.get(self.POST_LIST_URL).data}
+        self.assertNotIn(other_post.title, titles)
+        detail = f'{self.POST_LIST_URL}{other_post.pk}/'
+        self.assertEqual(self.client.get(detail).status_code, status.HTTP_404_NOT_FOUND)
+        self.assertEqual(self.client.delete(detail).status_code, status.HTTP_404_NOT_FOUND)
+        self.assertTrue(Post.objects.filter(pk=other_post.pk).exists())
+
+    def test_owner_can_delete_own_post(self):
+        response = self.client.delete(f'{self.POST_LIST_URL}{self.post1.pk}/')
+        self.assertEqual(response.status_code, status.HTTP_204_NO_CONTENT)
+        self.assertFalse(Post.objects.filter(pk=self.post1.pk).exists())
 
 
 @override_settings(MEDIA_ROOT=TEST_MEDIA_ROOT)
@@ -227,17 +254,34 @@ class PostWebViewTests(TestCase):
     def login(self):
         self.client.login(username=self.USERNAME, password=self.PASSWORD)
 
-    def test_post_list_returns_200_and_contains_title(self):
+    # 수정(Phase 1, 2-1·2-2): 목록·상세도 로그인 사용자 본인 글만 보여준다
+    def test_post_list_anonymous_redirects_to_login(self):
+        response = self.client.get(reverse('post_list'))
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(response.url.startswith(settings.LOGIN_URL))
+
+    def test_post_list_returns_200_and_contains_only_own_titles(self):
+        Post.objects.create(author=self.other_user, title='남의 글 제목', text='x')
+        self.login()
         response = self.client.get(reverse('post_list'))
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, self.post.title)
+        self.assertNotContains(response, '남의 글 제목')
 
     def test_post_detail_returns_200_and_contains_title(self):
+        self.login()
         response = self.client.get(reverse('post_detail', args=[self.post.pk]))
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, self.post.title)
 
+    def test_post_detail_of_other_user_returns_404(self):
+        other_post = Post.objects.create(author=self.other_user, title='남의 글', text='x')
+        self.login()
+        response = self.client.get(reverse('post_detail', args=[other_post.pk]))
+        self.assertEqual(response.status_code, 404)
+
     def test_post_detail_nonexistent_returns_404(self):
+        self.login()
         response = self.client.get(reverse('post_detail', args=[999999]))
         self.assertEqual(response.status_code, 404)
 
@@ -285,24 +329,50 @@ class PostWebViewTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, self.post.title)
 
-    def test_post_edit_authenticated_post_updates_post_and_reassigns_author(self):
-        # post_edit은 수정 시 post.author를 '원작성자'가 아니라 '현재 로그인한 편집자'로
-        # 다시 설정한다 (post_new과 동일한 패턴). 이 동작이 조용히 바뀌지 않도록 다른 사용자가
-        # 작성한 게시물을 self.user로 로그인해 수정하면서 author가 self.user로 바뀌는지 확인한다.
-        other_post = Post.objects.create(
-            author=self.other_user, title='다른 사용자가 작성한 글', text='다른 사용자 본문')
-
+    # 수정(Phase 1): 기존 test_post_edit_authenticated_post_updates_post_and_reassigns_author는
+    # "남의 글을 수정하면 작성자가 편집자로 바뀌는" 동작을 검증했다. 다른 사용자 기록 접근 차단 요구에 맞지 않아
+    # 본인 글 수정(작성자 유지)과 남의 글 수정 거부(404)로 바꿨다.
+    def test_post_edit_own_post_updates_and_keeps_author(self):
         self.login()
-        response = self.client.post(reverse('post_edit', args=[other_post.pk]), {
+        response = self.client.post(reverse('post_edit', args=[self.post.pk]), {
             'title': '수정된 제목',
             'text': '수정된 본문',
         })
+        self.post.refresh_from_db()
+        self.assertRedirects(response, reverse('post_detail', args=[self.post.pk]))
+        self.assertEqual(self.post.title, '수정된 제목')
+        self.assertEqual(self.post.author, self.user)
 
+    def test_post_edit_other_users_post_returns_404_and_keeps_data(self):
+        other_post = Post.objects.create(
+            author=self.other_user, title='다른 사용자가 작성한 글', text='다른 사용자 본문')
+        self.login()
+        response = self.client.post(reverse('post_edit', args=[other_post.pk]), {
+            'title': '수정 시도', 'text': '수정 시도',
+        })
+        self.assertEqual(response.status_code, 404)
         other_post.refresh_from_db()
-        self.assertRedirects(response, reverse('post_detail', args=[other_post.pk]))
-        self.assertEqual(other_post.title, '수정된 제목')
-        self.assertEqual(other_post.text, '수정된 본문')
-        self.assertEqual(other_post.author, self.user)
+        self.assertEqual(other_post.title, '다른 사용자가 작성한 글')
+        self.assertEqual(other_post.author, self.other_user)
+
+    def test_post_delete_own_post_removes_and_redirects(self):
+        self.login()
+        response = self.client.post(reverse('post_delete', args=[self.post.pk]))
+        self.assertRedirects(response, reverse('post_list'))
+        self.assertFalse(Post.objects.filter(pk=self.post.pk).exists())
+
+    def test_post_delete_requires_post_method(self):
+        self.login()
+        response = self.client.get(reverse('post_delete', args=[self.post.pk]))
+        self.assertEqual(response.status_code, 405)
+        self.assertTrue(Post.objects.filter(pk=self.post.pk).exists())
+
+    def test_post_delete_other_users_post_returns_404(self):
+        other_post = Post.objects.create(author=self.other_user, title='남의 글', text='x')
+        self.login()
+        response = self.client.post(reverse('post_delete', args=[other_post.pk]))
+        self.assertEqual(response.status_code, 404)
+        self.assertTrue(Post.objects.filter(pk=other_post.pk).exists())
 
     def test_post_edit_nonexistent_returns_404_even_when_authenticated(self):
         self.login()
@@ -316,6 +386,16 @@ class MonitorConfigApiTests(APITestCase):
     CONFIG_URL = '/api_root/config/'
     EDGE_URL = '/api_root/config/edge/'
     CLASSES = ['person', 'bicycle', 'cell phone']
+
+    def setUp(self):
+        # 추가(Phase 1, 2-1): 설정·heartbeat API도 토큰 인증 필요
+        user = get_user_model().objects.create_user(username='config_user', password='unused-pw')
+        self.client.credentials(HTTP_AUTHORIZATION='Token ' + Token.objects.create(user=user).key)
+
+    def test_anonymous_config_and_heartbeat_return_401(self):
+        self.client.credentials()
+        self.assertEqual(self.client.get(self.CONFIG_URL).status_code, status.HTTP_401_UNAUTHORIZED)
+        self.assertEqual(self.client.post(self.EDGE_URL, {}, format='json').status_code, status.HTTP_401_UNAUTHORIZED)
 
     def test_get_creates_default_config(self):
         response = self.client.get(self.CONFIG_URL)
@@ -415,6 +495,12 @@ class PostClipTests(APITestCase):
 
     POST_LIST_URL = '/api_root/Post/'
 
+    def setUp(self):
+        # 추가(Phase 1, 2-1): 업로드는 토큰 인증, 웹 화면은 같은 사용자로 세션 로그인
+        self.user = get_user_model().objects.create_user(username='clip_user', password='unused-pw')
+        self.client.credentials(HTTP_AUTHORIZATION='Token ' + Token.objects.create(user=self.user).key)
+        self.client.force_login(self.user)
+
     def upload(self, title='person', clip=None):
         data = {'title': title, 'text': title + ', ', 'image': make_test_png()}
         if clip is not None:
@@ -498,3 +584,98 @@ class PostClipTests(APITestCase):
         self.upload(title='with_clip', clip=make_test_clip())
         response = self.client.get(reverse('post_list'))
         self.assertContains(response, '▶ 클립')
+
+
+class TokenAuthTests(APITestCase):
+    """추가(Phase 1, 2-1): 보안키(토큰) 발급 POST /api-token-auth/."""
+
+    URL = '/api-token-auth/'
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.user = get_user_model().objects.create_user(username='token_user', password='token-pw-3591')
+
+    def test_valid_credentials_return_token(self):
+        response = self.client.post(self.URL, {'username': 'token_user', 'password': 'token-pw-3591'})
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data['token'], Token.objects.get(user=self.user).key)
+
+    def test_same_user_gets_same_token(self):
+        first = self.client.post(self.URL, {'username': 'token_user', 'password': 'token-pw-3591'}).data['token']
+        second = self.client.post(self.URL, {'username': 'token_user', 'password': 'token-pw-3591'}).data['token']
+        self.assertEqual(first, second)
+
+    def test_wrong_password_returns_400_without_token(self):
+        response = self.client.post(self.URL, {'username': 'token_user', 'password': 'wrong'})
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertNotIn('token', response.data)
+
+    def test_issued_token_allows_api_access(self):
+        token = self.client.post(self.URL, {'username': 'token_user', 'password': 'token-pw-3591'}).data['token']
+        self.client.credentials(HTTP_AUTHORIZATION='Token ' + token)
+        self.assertEqual(self.client.get('/api_root/images/').status_code, status.HTTP_200_OK)
+
+
+@override_settings(MEDIA_ROOT=TEST_MEDIA_ROOT)
+class ImageApiTests(APITestCase):
+    """추가(Phase 1, 2-4): 이미지 목록·획득 API (/api_root/images/)."""
+
+    LIST_URL = '/api_root/images/'
+
+    @classmethod
+    def setUpTestData(cls):
+        User = get_user_model()
+        cls.user = User.objects.create_user(username='image_user', password='unused-pw')
+        cls.other = User.objects.create_user(username='image_other', password='unused-pw')
+        cls.token = Token.objects.create(user=cls.user)
+        cls.old = Post.objects.create(author=cls.user, title='이미지 3591 old', text='자료구조', image=make_test_png('old.png'))
+        cls.new = Post.objects.create(author=cls.user, title='이미지 3591 new', text='운영체제', image=make_test_png('new.png'))
+        cls.no_image = Post.objects.create(author=cls.user, title='이미지 없음', text='x')
+        cls.others = Post.objects.create(author=cls.other, title='남의 이미지', text='x', image=make_test_png('o.png'))
+
+    def setUp(self):
+        self.client.credentials(HTTP_AUTHORIZATION='Token ' + self.token.key)
+
+    def test_list_returns_only_own_posts_with_images_newest_first(self):
+        response = self.client.get(self.LIST_URL)
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual([item['id'] for item in response.data], [self.new.pk, self.old.pk])
+
+    def test_list_items_have_id_image_and_file_url(self):
+        item = self.client.get(self.LIST_URL).data[0]
+        for field in ('id', 'title', 'text', 'created_date', 'image', 'file'):
+            self.assertIn(field, item)
+        self.assertIn('/media/blog_image/', item['image'])
+        self.assertTrue(item['file'].endswith(f'/api_root/images/{self.new.pk}/file/'))
+
+    def test_search_filters_by_title_or_text(self):
+        response = self.client.get(self.LIST_URL, {'q': '운영체제'})
+        self.assertEqual([item['id'] for item in response.data], [self.new.pk])
+
+    def test_detail_returns_single_image(self):
+        response = self.client.get(f'{self.LIST_URL}{self.old.pk}/')
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data['title'], self.old.title)
+
+    def test_file_returns_image_bytes(self):
+        response = self.client.get(f'{self.LIST_URL}{self.new.pk}/file/')
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response['Content-Type'], 'image/png')
+        self.assertEqual(b''.join(response.streaming_content), PNG_1X1_BYTES)
+
+    def test_other_users_image_and_post_without_image_return_404(self):
+        for pk in (self.others.pk, self.no_image.pk):
+            self.assertEqual(self.client.get(f'{self.LIST_URL}{pk}/').status_code, status.HTTP_404_NOT_FOUND)
+            self.assertEqual(self.client.get(f'{self.LIST_URL}{pk}/file/').status_code, status.HTTP_404_NOT_FOUND)
+
+    def test_anonymous_and_wrong_token_return_401(self):
+        self.client.credentials()
+        self.assertEqual(self.client.get(self.LIST_URL).status_code, status.HTTP_401_UNAUTHORIZED)
+        self.assertEqual(self.client.get(f'{self.LIST_URL}{self.new.pk}/file/').status_code, status.HTTP_401_UNAUTHORIZED)
+        self.client.credentials(HTTP_AUTHORIZATION='Token ' + '0' * 40)
+        self.assertEqual(self.client.get(self.LIST_URL).status_code, status.HTTP_401_UNAUTHORIZED)
+
+    def test_images_api_is_read_only(self):
+        response = self.client.post(self.LIST_URL, {'title': 'x', 'text': 'x'})
+        self.assertEqual(response.status_code, status.HTTP_405_METHOD_NOT_ALLOWED)
+        self.assertEqual(self.client.delete(f'{self.LIST_URL}{self.new.pk}/').status_code, status.HTTP_405_METHOD_NOT_ALLOWED)

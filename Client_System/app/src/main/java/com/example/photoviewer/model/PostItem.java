@@ -121,6 +121,18 @@ public class PostItem {
         return isValid(createdDate) ? createdDate : "";
     }
 
+    // 추가(Phase 1, 3-2): 이미지 획득 API 주소 (/api_root/images/<id>/file/, 토큰 인증). 캐시 데이터에는 없다
+    private String fileUrl;
+
+    public void setFileUrl(String fileUrl) {
+        this.fileUrl = fileUrl;
+    }
+
+    /** 이미지를 받을 주소: 이미지 획득 API가 있으면 그것을, 없으면(오프라인 캐시) 원래 이미지 URL. */
+    public String getImageFetchUrl() {
+        return isValid(fileUrl) ? fileUrl : imageUrl;
+    }
+
     public void setClip(String clipUrl, boolean clipExpired) {
         this.clipUrl = clipUrl;
         this.clipExpired = clipExpired;

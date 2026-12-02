@@ -116,6 +116,12 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        // 추가(Phase 1, 2-1): 토큰이 없으면 로그인 화면으로
+        AuthStore.init(this);
+        if (!AuthStore.isLoggedIn()) {
+            openLogin();
+            return;
+        }
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_main);
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
@@ -191,6 +197,19 @@ public class MainActivity extends AppCompatActivity {
     protected void onPause() {
         super.onPause();
         edgeStatusHandler.removeCallbacks(edgeStatusRefresher);
+    }
+
+    /** 추가(Phase 1, 2-1): 로그아웃 — 저장된 토큰을 지우고 로그인 화면으로. */
+    public void onClickLogout(View v) {
+        AuthStore.clear();
+        openLogin();
+    }
+
+    private void openLogin() {
+        Intent intent = new Intent(this, LoginActivity.class);
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+        startActivity(intent);
+        finish();
     }
 
     public void onClickMonitorSettings(View v) {
@@ -409,7 +428,8 @@ public class MainActivity extends AppCompatActivity {
         }
 
         taskDownload = new FetchPostsTask();
-        taskDownload.execute(ApiConfig.BASE_URL + "/api_root/Post/");
+        // 수정(Phase 1, 3-2): 이미지 목록 API(토큰 인증, 본인 이미지만, 최신순)
+        taskDownload.execute(ApiConfig.BASE_URL + "/api_root/images/");
         Toast.makeText(getApplicationContext(), "Download", Toast.LENGTH_LONG).show();
     }
 
@@ -419,6 +439,7 @@ public class MainActivity extends AppCompatActivity {
 
     private static class FetchResult {
         boolean success;
+        boolean unauthorized;  // 추가(Phase 1): 401 → 다시 로그인
         List<PostItem> postItems;
         String errorMessage;
     }
@@ -436,8 +457,13 @@ public class MainActivity extends AppCompatActivity {
                 conn.setRequestMethod("GET");
                 conn.setConnectTimeout(5000);
                 conn.setReadTimeout(5000);
+                AuthStore.authorize(conn);  // 추가(Phase 1, 3-2): Authorization: Token <key>
 
                 int responseCode = conn.getResponseCode();
+                if (responseCode == HttpURLConnection.HTTP_UNAUTHORIZED) {
+                    result.unauthorized = true;
+                    return result;
+                }
                 if (responseCode == HttpURLConnection.HTTP_OK) {
                     InputStream is = conn.getInputStream();
                     BufferedReader reader = new BufferedReader(new InputStreamReader(is));
@@ -455,7 +481,8 @@ public class MainActivity extends AppCompatActivity {
 
                     for (int i = 0; i < aryJson.length(); i++) {
                         JSONObject post = aryJson.getJSONObject(i);
-                        String author = post.optString("author");
+                        // 수정(Phase 1, 3-2): 이미지 API는 본인 이미지만 주므로 작성자는 로그인 사용자
+                        String author = AuthStore.getUsername();
                         String title = post.optString("title");
                         String text = post.optString("text");
                         String createdDate = post.optString("created_date");
@@ -470,8 +497,8 @@ public class MainActivity extends AppCompatActivity {
                                 + ", image=" + imageUrl);
 
                         PostItem postItem = new PostItem(author, title, text, createdDate, publishedDate, imageUrl);
-                        // ID 10 기능 B: 클립 URL(없으면 JSON null → "null"), 보관 정책으로 삭제됐는지
-                        postItem.setClip(post.optString("clip"), post.optBoolean("clip_expired"));
+                        // 추가(Phase 1, 3-2): 이미지 획득 API 주소. (이미지 API에는 이전 과제 클립 필드가 없어 클립 배지는 표시하지 않음)
+                        postItem.setFileUrl(post.optString("file"));
                         // image URL이 없거나 다운로드/디코딩에 실패해도 Bitmap만 null로 두고
                         // 게시물 자체는 목록에서 제외하지 않는다 (제목/본문/날짜/상세화면은 정상 표시되어야 함).
                         postItemList.add(postItem);
@@ -480,10 +507,12 @@ public class MainActivity extends AppCompatActivity {
                         if (postItem.hasImage()) {
                             HttpURLConnection imgConn = null;
                             try {
-                                URL myImageUrl = new URL(imageUrl);
+                                // 수정(Phase 1, 3-2): 이미지 획득 API(/api_root/images/<id>/file/)로 토큰 인증 후 받는다
+                                URL myImageUrl = new URL(postItem.getImageFetchUrl());
                                 imgConn = (HttpURLConnection) myImageUrl.openConnection();
                                 imgConn.setConnectTimeout(5000);
                                 imgConn.setReadTimeout(5000);
+                                AuthStore.authorize(imgConn);
 
                                 InputStream imgStream = imgConn.getInputStream();
                                 Bitmap imageBitmap = BitmapFactory.decodeStream(imgStream);
@@ -526,6 +555,13 @@ public class MainActivity extends AppCompatActivity {
 
         @Override
         protected void onPostExecute(FetchResult result) {
+            if (result.unauthorized) {
+                // 추가(Phase 1): 토큰이 만료·삭제된 경우
+                Toast.makeText(MainActivity.this, R.string.session_expired, Toast.LENGTH_LONG).show();
+                AuthStore.clear();
+                openLogin();
+                return;
+            }
             if (result.success) {
                 // 서버에서 새로 받은 결과로 원본 목록을 갱신하고,
                 // 현재 검색어/정렬 상태를 유지한 채로 다시 적용한다 (Upload 후 자동 재동기화 포함).

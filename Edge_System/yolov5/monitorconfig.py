@@ -11,8 +11,9 @@ class MonitorConfig:
     POLL_SEC = 5
     KEYS = ['enabled', 'target_classes', 'conf_threshold', 'cooldown_sec']
 
-    def __init__(self, host, names):
+    def __init__(self, host, names, headers=None):
         self.url = host + '/api_root/config/edge/'
+        self.headers = headers or {}  # 추가(Phase 1, 2-1): 토큰 인증 헤더
         # names는 YOLOv5 버전에 따라 list 또는 {0: 'person', ...} dict
         self.available_classes = [names[i] for i in range(len(names))]
         self.lock = threading.Lock()
@@ -32,7 +33,8 @@ class MonitorConfig:
 
     def poll(self):
         try:
-            res = requests.post(self.url, json={'available_classes': self.available_classes}, timeout=3)
+            res = requests.post(self.url, json={'available_classes': self.available_classes},
+                                headers=self.headers, timeout=3)  # 수정(Phase 1): 토큰 헤더
             res.raise_for_status()
             data = res.json()
         except (requests.RequestException, ValueError) as e:

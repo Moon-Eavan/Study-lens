@@ -5,9 +5,10 @@
 
 ## 현재 상태 (2026-12-02 24시 무렵)
 
-- **Phase 0 진행 중**: 적용 전 증빙(B-01~B-08) 확보 완료, 폴더 이름 변경·문서 정리 완료, **커밋 대기(사용자 확인)**.
-- Git: `a7c57f3`(원본 가져오기) 1개, origin(`Moon-Eavan/Study-lens`)에 아직 push 안 됨.
-- 다음 작업: Phase 0 커밋 → Phase 1 공통 요구조건.
+- **Phase 0 완료**: 적용 전 증빙(B-01~B-08), 폴더 이름 변경·문서 정리, 커밋 `14c2cdb`(사용자).
+- **Phase 1 구현·자동 검증 완료 (2026-12-03 새벽)**: 토큰 로그인, 이미지 API, Edge 토큰 게시, Android 로그인·이미지 API. Django 73 OK, Edge·Android 동작 확인(T1-01~06). **커밋 대기(사용자)**, 웹캠·PA 증빙은 PA 배포 후.
+- Git: `a7c57f3`(원본 가져오기) → `14c2cdb`(구조·문서 정리). origin(`Moon-Eavan/Study-lens`)에 아직 push 안 됨.
+- 다음 작업: Phase 1 커밋(사용자) → Phase 1.5 PA에 StudyLens 배포(사용자 콘솔 작업)·용량/업로드/영상 탐색 점검 → Phase 2 F1.
 
 ## 사용자 결정 (2026-12-02)
 
@@ -40,17 +41,18 @@
 - [x] 문서 정리: 공통평가 02 문서 → `docs/archive/common-evaluation-02/`, 새 CLAUDE.md·README.md·docs 문서
 - [x] 새 경로 venv 재생성 후 Django 테스트 OK (T0-02), YOLO venv import 확인 (T0-04)
 - [x] Android 새 경로 빌드 성공 (T0-03, `local.properties`는 Git 제외로 새로 만듦)
-- [ ] 커밋 (사용자 확인)
+- [x] 커밋 `14c2cdb` (사용자). push는 아직 (origin에 원격 브랜치 없음)
 
 ## Phase 1 — 공통 요구조건 (2-1, 2-2, 2-3, 2-4, 1-4, 3-1, 3-2)
 
-- [ ] DRF Token 인증, `/api-token-auth/`, 기본 권한, 소유자 제한 + 테스트(정상·잘못된 토큰·타인 데이터)
-- [ ] 이미지 목록·획득 API + 테스트
-- [ ] 웹 로그인 화면, Image Blog 관리(삭제 포함)
-- [ ] Edge 토큰 발급·인증 헤더 (`STUDYLENS_USERNAME`/`PASSWORD` 환경변수)
-- [ ] Android 로그인 화면, 토큰 저장, 이미지 API 호출
-- [ ] `.env.example`
-- [ ] 증빙 C-xx
+- [x] DRF Token 인증, `/api-token-auth/`, 기본 권한, 소유자 제한 + 테스트(정상·잘못된 토큰·타인 데이터) — T1-01
+- [x] 이미지 목록·획득 API + 테스트 — T1-01, T1-04
+- [x] 웹 로그인 화면, Image Blog 관리(삭제 포함) — T1-01 (웹 화면 육안 확인은 증빙 때)
+- [x] Edge 토큰 발급·인증 헤더 (`STUDYLENS_USERNAME`/`PASSWORD` 환경변수) — T1-02, T1-03
+- [x] Android 로그인 화면, 토큰 저장, 이미지 API 호출 — T1-05
+- [x] `.env.example`에 Edge 계정 변수 이름 추가
+- [ ] 커밋 (사용자)
+- [ ] 본인 계정 생성(사용자)·웹캠 토큰 게시(T1-07)·증빙 C-xx — PA 배포 후 클라우드 화면으로 찍는다
 
 ## Phase 1.5 — PythonAnywhere 사전 점검 (F2 위험 확인)
 
