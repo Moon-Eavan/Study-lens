@@ -8,6 +8,7 @@ import requests
 from datetime import datetime
 from monitorconfig import MonitorConfig  # 추가(ID 10 기능 A)
 from cliprecorder import ClipRecorder  # 추가(ID 10 기능 B)
+from studylens import StudyLensEdge  # 추가(Phase 2, F1)
 
 
 class ChangeDetection:
@@ -29,6 +30,12 @@ class ChangeDetection:
         self.config = MonitorConfig(self.HOST, names, self.auth_headers())  # 수정(Phase 1): 토큰 헤더 전달
         self.last_sent = [0.0 for i in range(len(names))]
         self.recorder = ClipRecorder()  # 추가(ID 10 기능 B): 이벤트 전후 클립
+        # 추가(Phase 2, F1): 공부 세션 측정. 기록은 세션 1회당 1건 게시하므로(F1·F2)
+        # 클래스가 나타날 때마다 게시하던 기존 방식(공통평가 02)은 기본으로 끈다. STUDYLENS_EVENT_POSTS=1이면 기존 방식도 동작
+        self.event_posts = os.environ.get('STUDYLENS_EVENT_POSTS') == '1'
+        self.study = StudyLensEdge(self.HOST, self.auth_headers())
+        if not self.event_posts:
+            print('ChangeDetection: 클래스별 개별 게시 꺼짐 - 공부 세션 단위로 기록 (STUDYLENS_EVENT_POSTS=1이면 켜짐)')
 
     def get_token(self):
         """추가(Phase 1, 2-1): username/password → 토큰. 강의 코드는 실패 시 예외로 멈췄지만, 여기서는 출력 후 검출을 계속한다."""
@@ -68,6 +75,10 @@ class ChangeDetection:
         return True
 
     def add(self, names, detected_current, save_dir, image):
+        if not self.event_posts:
+            # 추가(Phase 2): 기존 개별 게시를 끈 경우 검출 상태만 저장한다 (상태 변화 판단은 studylens.StudyTracker)
+            self.result_prev = detected_current[:]
+            return
         # 추가(ID 10 기능 B): 매 프레임을 클립 버퍼에 넣고, 감지 후 3초가 지나 녹화가 끝나면 백그라운드로 전송
         done = self.recorder.push(image)
         if done is not None:

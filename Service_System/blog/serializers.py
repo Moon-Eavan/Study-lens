@@ -4,7 +4,7 @@ from django.urls import reverse
 from django.utils import timezone
 from rest_framework import serializers
 
-from .models import MonitorConfig, Post
+from .models import MonitorConfig, Post, StudySession, UserSettings
 
 
 class PostSerializer(serializers.ModelSerializer):
@@ -71,3 +71,101 @@ class MonitorConfigSerializer(serializers.ModelSerializer):
         if unknown:
             raise serializers.ValidationError('Edge 모델에 없는 클래스: ' + ', '.join(unknown))
         return value
+
+
+# ---------------------------------------------------------------------------
+# 추가(Phase 2, F1): 공부 세션·사용자 설정
+# ---------------------------------------------------------------------------
+
+class StudySessionSerializer(serializers.ModelSerializer):
+    """Android·웹이 읽는 세션. 측정값은 Edge만 바꾸므로 읽기 전용이고, 만들 때는 과목·제목만 받는다."""
+
+    study_ratio = serializers.FloatField(read_only=True)
+    edge_online = serializers.SerializerMethodField()
+    preview_url = serializers.SerializerMethodField()
+    post_id = serializers.IntegerField(read_only=True)
+
+    class Meta:
+        model = StudySession
+        fields = ['id', 'uuid', 'subject', 'title', 'status', 'created_at', 'started_at', 'ended_at',
+                  'current_state', 'total_sec', 'study_sec', 'phone_sec', 'away_sec', 'unavailable_sec',
+                  'phone_count', 'away_count', 'longest_study_sec', 'study_ratio', 'timeline',
+                  'last_edge_update', 'edge_online', 'preview_url', 'post_id']
+        read_only_fields = [f for f in fields if f not in ('subject', 'title')]
+
+    def validate_subject(self, value):
+        value = value.strip()
+        if not value:
+            raise serializers.ValidationError('과목을 입력해 주세요.')
+        return value
+
+    def validate_title(self, value):
+        value = value.strip()
+        if not value:
+            raise serializers.ValidationError('제목을 입력해 주세요.')
+        return value
+
+    def get_edge_online(self, obj):
+        from .study import edge_online
+        return edge_online(obj.last_edge_update)
+
+    def get_preview_url(self, obj):
+        if not obj.preview:
+            return None
+        request = self.context.get('request')
+        path = reverse('study-session-preview', args=[obj.pk])
+        return request.build_absolute_uri(path) if request else path
+
+
+def validate_timeline(value):
+    """[[상태, 시작 초, 끝 초], ...] 형식과 순서를 검사한다."""
+    if not isinstance(value, list):
+        raise serializers.ValidationError('구간 목록이어야 합니다.')
+    previous_end = 0.0
+    for item in value:
+        if not (isinstance(item, list) and len(item) == 3 and item[0] in StudySession.STATES
+                and all(isinstance(x, (int, float)) for x in item[1:])):
+            raise serializers.ValidationError('구간은 [상태, 시작 초, 끝 초] 형식이어야 합니다.')
+        if item[1] < previous_end - 0.01 or item[2] < item[1]:
+            raise serializers.ValidationError('구간 시각이 겹치거나 거꾸로입니다.')
+        previous_end = item[2]
+    return value
+
+
+class EdgeReportSerializer(serializers.Serializer):
+    """Edge의 실시간 보고(live)와 종료 보고(finish) 본문."""
+
+    state = serializers.ChoiceField(choices=StudySession.STATES, required=False, allow_blank=True)
+    started_at = serializers.DateTimeField(required=False)
+    total_sec = serializers.FloatField(min_value=0)
+    study_sec = serializers.FloatField(min_value=0)
+    phone_sec = serializers.FloatField(min_value=0)
+    away_sec = serializers.FloatField(min_value=0)
+    unavailable_sec = serializers.FloatField(min_value=0)
+    phone_count = serializers.IntegerField(min_value=0)
+    away_count = serializers.IntegerField(min_value=0)
+    longest_study_sec = serializers.FloatField(min_value=0)
+    timeline = serializers.JSONField(validators=[validate_timeline])
+
+    def validate(self, attrs):
+        parts = attrs['study_sec'] + attrs['phone_sec'] + attrs['away_sec'] + attrs['unavailable_sec']
+        # 상태별 시간은 겹치지 않고 합이 전체와 같아야 한다 (부동소수 오차 1초 허용)
+        if abs(parts - attrs['total_sec']) > 1.0:
+            raise serializers.ValidationError('상태별 시간의 합이 전체 측정 시간과 다릅니다.')
+        if attrs['longest_study_sec'] > attrs['study_sec'] + 0.01:
+            raise serializers.ValidationError('최장 연속 공부 시간이 순공부 시간보다 깁니다.')
+        return attrs
+
+
+class UserSettingsSerializer(serializers.ModelSerializer):
+    edge_online = serializers.SerializerMethodField()
+
+    class Meta:
+        model = UserSettings
+        fields = ['daily_goal_min', 'phone_threshold_sec', 'away_threshold_sec', 'phone_alert',
+                  'edge_last_seen', 'camera_ok', 'edge_online']
+        read_only_fields = ['edge_last_seen', 'camera_ok']
+
+    def get_edge_online(self, obj):
+        from .study import edge_online
+        return edge_online(obj.edge_last_seen)

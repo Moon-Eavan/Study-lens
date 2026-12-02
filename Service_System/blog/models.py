@@ -1,3 +1,5 @@
+import uuid
+
 from django.conf import settings
 from django.core.validators import FileExtensionValidator, MaxValueValidator, MinValueValidator
 from django.db import models
@@ -45,3 +47,89 @@ class MonitorConfig(models.Model):
 
     def __str__(self):
         return 'MonitorConfig'
+
+
+# ---------------------------------------------------------------------------
+# 추가(Phase 2, F1): 공부 세션과 사용자 설정
+# 시간 값은 모두 Edge가 실제 경과 시간(monotonic) 기준으로 계산해 보낸 값을 저장한다.
+# ---------------------------------------------------------------------------
+
+class StudySession(models.Model):
+    """공부 1회. Android가 만들고(READY), Edge가 측정하며(RUNNING), 종료 후 DONE."""
+
+    READY = 'READY'          # Android가 시작 요청, Edge가 아직 받지 않음
+    RUNNING = 'RUNNING'      # Edge가 측정 중
+    STOPPING = 'STOPPING'    # Android가 종료 요청, Edge가 마무리 중
+    DONE = 'DONE'            # 측정 종료 (기록 게시됨)
+    CANCELLED = 'CANCELLED'  # Edge가 시작하기 전에 취소
+    STATUS_CHOICES = [(s, s) for s in (READY, RUNNING, STOPPING, DONE, CANCELLED)]
+    ACTIVE_STATUSES = (READY, RUNNING, STOPPING)
+
+    STUDYING = 'STUDYING'
+    PHONE = 'PHONE'
+    AWAY = 'AWAY'
+    UNAVAILABLE = 'UNAVAILABLE'
+    STATES = (STUDYING, PHONE, AWAY, UNAVAILABLE)
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='study_sessions')
+    uuid = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
+    subject = models.CharField(max_length=50)
+    title = models.CharField(max_length=200)
+    status = models.CharField(max_length=10, choices=STATUS_CHOICES, default=READY)
+    created_at = models.DateTimeField(auto_now_add=True)
+    started_at = models.DateTimeField(blank=True, null=True)
+    ended_at = models.DateTimeField(blank=True, null=True)
+    stop_requested_at = models.DateTimeField(blank=True, null=True)
+
+    current_state = models.CharField(max_length=12, blank=True)
+    total_sec = models.FloatField(default=0)
+    study_sec = models.FloatField(default=0)
+    phone_sec = models.FloatField(default=0)
+    away_sec = models.FloatField(default=0)
+    unavailable_sec = models.FloatField(default=0)
+    phone_count = models.PositiveIntegerField(default=0)
+    away_count = models.PositiveIntegerField(default=0)
+    longest_study_sec = models.FloatField(default=0)
+    # 상태 구간 [[상태, 시작 초, 끝 초], ...] (세션 시작 기준 경과 초)
+    timeline = models.JSONField(default=list, blank=True)
+    last_edge_update = models.DateTimeField(blank=True, null=True)
+    preview = models.ImageField(upload_to='previews/', blank=True)  # Edge가 보낸 최신 화면 1장
+    post = models.OneToOneField(Post, on_delete=models.SET_NULL, blank=True, null=True,
+                                related_name='study_session')  # 종료 시 자동 게시된 기록
+
+    class Meta:
+        ordering = ['-created_at']
+
+    @property
+    def is_active(self):
+        return self.status in self.ACTIVE_STATUSES
+
+    @property
+    def study_ratio(self):
+        return round(self.study_sec / self.total_sec * 100, 1) if self.total_sec > 0 else 0.0
+
+    def __str__(self):
+        return '[{0}] {1}'.format(self.subject, self.title)
+
+
+class UserSettings(models.Model):
+    """사용자별 측정 기준·목표와 Edge 연결 상태."""
+
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='study_settings')
+    daily_goal_min = models.PositiveIntegerField(
+        default=300, validators=[MinValueValidator(10), MaxValueValidator(1440)])
+    phone_threshold_sec = models.PositiveIntegerField(
+        default=10, validators=[MinValueValidator(3), MaxValueValidator(120)])
+    away_threshold_sec = models.PositiveIntegerField(
+        default=30, validators=[MinValueValidator(5), MaxValueValidator(600)])
+    phone_alert = models.BooleanField(default=True)
+    edge_last_seen = models.DateTimeField(blank=True, null=True)
+    camera_ok = models.BooleanField(blank=True, null=True)
+
+    @classmethod
+    def for_user(cls, user):
+        obj, _ = cls.objects.get_or_create(user=user)
+        return obj
+
+    def __str__(self):
+        return 'UserSettings({0})'.format(self.user)

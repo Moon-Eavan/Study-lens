@@ -291,6 +291,7 @@ def run(
             # Stream results
             im0 = annotator.result()
             cd.add(names, detected, save_dir, im0)  # added (Ch08 p.11)
+            cd.study.update(det, names, im0)  # added (Phase 2, F1): 공부 상태 판단·시간 측정 (studylens.py)
             if view_img:
                 if platform.system() == "Linux" and p not in windows:
                     windows.append(p)

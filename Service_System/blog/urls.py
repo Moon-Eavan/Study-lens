@@ -6,6 +6,7 @@ from . import views
 router = routers.DefaultRouter()
 router.register('Post', views.BlogImages, basename='post')
 router.register('images', views.ImageViewSet, basename='images')  # 추가(Phase 1, 2-4)
+router.register('sessions', views.StudySessionViewSet, basename='study-session')  # 추가(Phase 2, F1)
 
 urlpatterns = [
     path('', views.post_list, name='post_list'),
@@ -15,5 +16,7 @@ urlpatterns = [
     path('post/<int:pk>/delete/', views.post_delete, name='post_delete'),  # 추가(Phase 1, 2-2)
     path('api_root/config/', views.MonitorConfigView.as_view(), name='monitor_config'),
     path('api_root/config/edge/', views.EdgeHeartbeatView.as_view(), name='edge_heartbeat'),
+    path('api_root/edge/poll/', views.EdgePollView.as_view(), name='edge_poll'),  # 추가(Phase 2, F1)
+    path('api_root/settings/', views.UserSettingsView.as_view(), name='user_settings'),  # 추가(Phase 2, F1)
     path('api_root/', include(router.urls)),
 ]

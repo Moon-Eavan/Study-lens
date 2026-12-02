@@ -1,3 +1,4 @@
+import json
 import os
 import tempfile
 from datetime import timedelta
@@ -12,7 +13,7 @@ from rest_framework import status
 from rest_framework.authtoken.models import Token
 from rest_framework.test import APITestCase
 
-from .models import MonitorConfig, Post
+from .models import MonitorConfig, Post, StudySession
 
 # Django test runner는 settings.DATABASES와 별개로 전용 테스트 DB를 새로 만들고
 # 테스트가 끝나면 삭제하므로, 여기서 만드는 데이터는 실제 db.sqlite3(수동/운영 데이터)와
@@ -679,3 +680,234 @@ class ImageApiTests(APITestCase):
         response = self.client.post(self.LIST_URL, {'title': 'x', 'text': 'x'})
         self.assertEqual(response.status_code, status.HTTP_405_METHOD_NOT_ALLOWED)
         self.assertEqual(self.client.delete(f'{self.LIST_URL}{self.new.pk}/').status_code, status.HTTP_405_METHOD_NOT_ALLOWED)
+
+
+# ---------------------------------------------------------------------------
+# 추가(Phase 2, F1): 공부 세션 API
+# ---------------------------------------------------------------------------
+
+def make_jpeg(name='frame.jpg'):
+    # 1x1 JPEG 대신 PNG 바이트를 써도 서버는 그대로 저장·전달만 한다
+    return SimpleUploadedFile(name, PNG_1X1_BYTES, content_type='image/jpeg')
+
+
+def report(total=100.0, study=70.0, phone=20.0, away=10.0, unavailable=0.0, state='STUDYING', **extra):
+    data = {
+        'state': state, 'total_sec': total, 'study_sec': study, 'phone_sec': phone, 'away_sec': away,
+        'unavailable_sec': unavailable, 'phone_count': 1, 'away_count': 1, 'longest_study_sec': 40.0,
+        'timeline': [['STUDYING', 0, 30], ['PHONE', 30, 50], ['STUDYING', 50, 90], ['AWAY', 90, 100]],
+        'started_at': '2026-12-03T10:00:00+09:00',
+    }
+    data.update(extra)
+    return data
+
+
+@override_settings(MEDIA_ROOT=TEST_MEDIA_ROOT)
+class StudySessionApiTests(APITestCase):
+    URL = '/api_root/sessions/'
+
+    @classmethod
+    def setUpTestData(cls):
+        User = get_user_model()
+        cls.user = User.objects.create_user(username='study_user', password='unused-pw')
+        cls.other = User.objects.create_user(username='study_other', password='unused-pw')
+        cls.token = Token.objects.create(user=cls.user)
+        cls.other_token = Token.objects.create(user=cls.other)
+
+    def setUp(self):
+        self.client.credentials(HTTP_AUTHORIZATION='Token ' + self.token.key)
+
+    def start(self, subject='자료구조', title='기말 대비 3591'):
+        return self.client.post(self.URL, {'subject': subject, 'title': title}, format='json')
+
+    def live(self, pk, data=None, image=None):
+        payload = dict(data or report())
+        if image is not None:
+            payload = {k: (json.dumps(v) if isinstance(v, list) else v) for k, v in payload.items()}
+            payload['image'] = image
+            return self.client.post(f'{self.URL}{pk}/live/', payload, format='multipart')
+        return self.client.post(f'{self.URL}{pk}/live/', payload, format='json')
+
+    def set_edge_seen(self, session, seconds_ago):
+        StudySession.objects.filter(pk=session).update(last_edge_update=timezone.now() - timedelta(seconds=seconds_ago))
+
+    # --- 시작 ---
+    def test_start_creates_ready_session(self):
+        response = self.start()
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(response.data['status'], 'READY')
+        self.assertEqual(response.data['subject'], '자료구조')
+        self.assertEqual(StudySession.objects.get().user, self.user)
+
+    def test_second_start_while_active_returns_409(self):
+        first = self.start().data['id']
+        response = self.start(title='두 번째')
+        self.assertEqual(response.status_code, status.HTTP_409_CONFLICT)
+        self.assertEqual(response.data['session']['id'], first)
+        self.assertEqual(StudySession.objects.count(), 1)
+
+    def test_start_requires_subject_and_title(self):
+        self.assertEqual(self.start(subject='  ').status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(self.start(title='').status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_client_cannot_set_measurements_on_create(self):
+        response = self.client.post(self.URL, {'subject': 's', 'title': 't', 'study_sec': 9999, 'status': 'DONE'},
+                                    format='json')
+        self.assertEqual(response.data['study_sec'], 0)
+        self.assertEqual(response.data['status'], 'READY')
+
+    # --- Edge polling ---
+    def test_edge_poll_records_connection_and_returns_active_session_and_settings(self):
+        pk = self.start().data['id']
+        response = self.client.post('/api_root/edge/poll/', {'camera_ok': True}, format='json')
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data['session']['id'], pk)
+        self.assertEqual(response.data['settings']['phone_threshold_sec'], 10)
+        self.assertEqual(response.data['settings']['away_threshold_sec'], 30)
+        self.assertTrue(response.data['settings']['edge_online'])
+        active = self.client.get(f'{self.URL}active/').data
+        self.assertTrue(active['edge_online'])
+        self.assertTrue(active['camera_ok'])
+
+    def test_edge_poll_without_session_returns_null(self):
+        response = self.client.post('/api_root/edge/poll/', {}, format='json')
+        self.assertIsNone(response.data['session'])
+
+    def test_active_without_session_returns_null(self):
+        self.assertIsNone(self.client.get(f'{self.URL}active/').data['session'])
+
+    # --- 실시간 보고 ---
+    def test_first_live_report_starts_running_and_saves_values(self):
+        pk = self.start().data['id']
+        response = self.live(pk)
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertFalse(response.data['stop_requested'])
+        session = StudySession.objects.get(pk=pk)
+        self.assertEqual(session.status, 'RUNNING')
+        self.assertEqual(session.study_sec, 70.0)
+        self.assertEqual(session.current_state, 'STUDYING')
+        self.assertEqual(len(session.timeline), 4)
+        self.assertIsNotNone(session.started_at)
+        self.assertEqual(self.client.get(f'{self.URL}{pk}/').data['study_ratio'], 70.0)
+
+    def test_live_report_keeps_edge_online_and_camera_state(self):
+        pk = self.start().data['id']
+        self.live(pk)
+        active = self.client.get(f'{self.URL}active/').data
+        self.assertTrue(active['edge_online'])
+        self.assertTrue(active['camera_ok'])
+        self.assertTrue(active['session']['edge_online'])
+        self.live(pk, report(state='UNAVAILABLE', study=60, unavailable=10))
+        self.assertFalse(self.client.get(f'{self.URL}active/').data['camera_ok'])
+
+    def test_live_rejects_times_that_do_not_add_up(self):
+        pk = self.start().data['id']
+        response = self.live(pk, report(total=100, study=80, phone=20, away=10))
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_live_rejects_longest_longer_than_study(self):
+        pk = self.start().data['id']
+        self.assertEqual(self.live(pk, report(longest_study_sec=71)).status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_live_rejects_bad_timeline(self):
+        pk = self.start().data['id']
+        for bad in ([['SLEEPING', 0, 10]], [['STUDYING', 10, 5]], [['STUDYING', 0, 50], ['PHONE', 40, 60]]):
+            self.assertEqual(self.live(pk, report(timeline=bad)).status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_live_preview_is_saved_and_served_only_to_owner(self):
+        pk = self.start().data['id']
+        self.assertEqual(self.live(pk, image=make_jpeg()).status_code, status.HTTP_200_OK)
+        self.live(pk, image=make_jpeg('second.jpg'))  # 덮어쓰기
+        session = StudySession.objects.get(pk=pk)
+        self.assertTrue(session.preview)
+        preview = self.client.get(f'{self.URL}{pk}/preview/')
+        self.assertEqual(preview.status_code, status.HTTP_200_OK)
+        self.assertEqual(preview['Content-Type'], 'image/jpeg')
+        self.client.credentials(HTTP_AUTHORIZATION='Token ' + self.other_token.key)
+        self.assertEqual(self.client.get(f'{self.URL}{pk}/preview/').status_code, status.HTTP_404_NOT_FOUND)
+
+    def test_other_user_cannot_read_or_report_session(self):
+        pk = self.start().data['id']
+        self.client.credentials(HTTP_AUTHORIZATION='Token ' + self.other_token.key)
+        self.assertEqual(self.client.get(f'{self.URL}{pk}/').status_code, status.HTTP_404_NOT_FOUND)
+        self.assertEqual(self.live(pk).status_code, status.HTTP_404_NOT_FOUND)
+        self.assertEqual(self.client.post(f'{self.URL}{pk}/stop/').status_code, status.HTTP_404_NOT_FOUND)
+        self.assertEqual(self.client.get(self.URL).data, [])
+
+    # --- 종료 ---
+    def test_stop_with_online_edge_then_finish_publishes_one_record(self):
+        pk = self.start().data['id']
+        self.live(pk)
+        stop = self.client.post(f'{self.URL}{pk}/stop/')
+        self.assertEqual(stop.data['status'], 'STOPPING')
+        self.assertTrue(self.live(pk).data['stop_requested'])  # Edge가 다음 보고에서 종료 요청을 받음
+        final = report(total=120, study=80, phone=20, away=20, state='')
+        payload = {k: (json.dumps(v) if isinstance(v, list) else v) for k, v in final.items()}
+        payload['image'] = make_jpeg('thumb.jpg')
+        response = self.client.post(f'{self.URL}{pk}/finish/', payload, format='multipart')
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        session = StudySession.objects.get(pk=pk)
+        self.assertEqual(session.status, 'DONE')
+        self.assertEqual(session.total_sec, 120)
+        self.assertIsNotNone(session.ended_at)
+        post = session.post
+        self.assertEqual(post.title, '[자료구조] 기말 대비 3591')
+        self.assertIn('순공부 1분 20초 (66.7%)', post.text)
+        self.assertTrue(post.image)
+        # 같은 종료 보고가 다시 와도 게시물은 1건
+        again = self.client.post(f'{self.URL}{pk}/finish/', report(total=999, study=999, phone=0, away=0, longest_study_sec=1), format='json')
+        self.assertEqual(again.status_code, status.HTTP_200_OK)
+        self.assertEqual(Post.objects.filter(author=self.user).count(), 1)
+        self.assertEqual(StudySession.objects.get(pk=pk).total_sec, 120)
+        # 기록 게시물은 이미지 API에도 나온다 (2-4)
+        images = self.client.get('/api_root/images/').data
+        self.assertEqual([item['id'] for item in images], [post.pk])
+
+    def test_stop_before_edge_starts_cancels(self):
+        pk = self.start().data['id']
+        response = self.client.post(f'{self.URL}{pk}/stop/')
+        self.assertEqual(response.data['status'], 'CANCELLED')
+        self.assertIsNone(self.client.get(f'{self.URL}active/').data['session'])
+        self.assertEqual(self.start().status_code, status.HTTP_201_CREATED)  # 다시 시작 가능
+
+    def test_stop_with_offline_edge_finalizes_and_counts_gap_as_unavailable(self):
+        pk = self.start().data['id']
+        self.live(pk)  # total 100초까지 보고
+        StudySession.objects.filter(pk=pk).update(started_at=timezone.now() - timedelta(seconds=160))
+        self.set_edge_seen(pk, 60)  # 60초 전부터 Edge 끊김
+        response = self.client.post(f'{self.URL}{pk}/stop/')
+        self.assertEqual(response.data['status'], 'DONE')
+        session = StudySession.objects.get(pk=pk)
+        self.assertAlmostEqual(session.total_sec, 160, delta=2)
+        self.assertAlmostEqual(session.unavailable_sec, 60, delta=2)
+        self.assertEqual(session.timeline[-1][0], 'UNAVAILABLE')
+        self.assertAlmostEqual(session.study_sec + session.phone_sec + session.away_sec + session.unavailable_sec,
+                               session.total_sec, delta=0.01)
+        self.assertIsNotNone(session.post)
+
+    def test_anonymous_requests_are_rejected(self):
+        self.client.credentials()
+        self.assertEqual(self.start().status_code, status.HTTP_401_UNAUTHORIZED)
+        self.assertEqual(self.client.post('/api_root/edge/poll/', {}).status_code, status.HTTP_401_UNAUTHORIZED)
+
+
+class UserSettingsApiTests(APITestCase):
+    URL = '/api_root/settings/'
+
+    def setUp(self):
+        user = get_user_model().objects.create_user(username='settings_user', password='unused-pw')
+        self.client.credentials(HTTP_AUTHORIZATION='Token ' + Token.objects.create(user=user).key)
+
+    def test_get_returns_defaults(self):
+        data = self.client.get(self.URL).data
+        self.assertEqual((data['daily_goal_min'], data['phone_threshold_sec'], data['away_threshold_sec']), (300, 10, 30))
+        self.assertTrue(data['phone_alert'])
+
+    def test_put_updates_and_validates_ranges(self):
+        response = self.client.put(self.URL, {'daily_goal_min': 240, 'phone_threshold_sec': 5,
+                                              'away_threshold_sec': 60, 'phone_alert': False}, format='json')
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(self.client.get(self.URL).data['phone_threshold_sec'], 5)
+        bad = self.client.put(self.URL, {'daily_goal_min': 240, 'phone_threshold_sec': 1,
+                                         'away_threshold_sec': 60, 'phone_alert': True}, format='json')
+        self.assertEqual(bad.status_code, status.HTTP_400_BAD_REQUEST)
