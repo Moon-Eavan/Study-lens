@@ -10,7 +10,8 @@
 - Git: `a7c57f3`(원본 가져오기) → `14c2cdb`(구조·문서 정리). origin(`git@github.com:Moon-Eavan/Study-lens.git`, SSH)에 push 완료 (`303bbeb`까지).
 - **Phase 1.5 완료**: `https://hoyno.pythonanywhere.com` 배포·점검 (T15-01~05).
 - **Phase 2 F1 구현·자동 검증 완료 (2026-12-03 새벽)**: Edge 상태 판단(`studylens.py`), 세션 API, Android 시작·측정·결과 화면. 테스트 서버 93 OK, Edge 단위 17 OK, 연동·앱 흐름 확인(T2-01~04).
-- 다음 작업: F1 커밋(사용자) → push → PA에 git pull·migrate·Reload(사용자) → **웹캠으로 적용 후 5분 시나리오 측정(T2-05)**·연결 장애 측정 → Phase 3 F2.
+- **F1 웹캠 실측 완료 (AFTER-01)**.
+- 다음 작업: Phase 3 F2 (세션 전체 영상 녹화·업로드·재생).
 
 ## 사용자 결정 (2026-12-02)
 
@@ -70,9 +71,10 @@
 - [x] Edge 상태 판단·시간 누적 (`studylens.py`) + 단위 테스트 17개 (T2-01)
 - [x] 세션·설정 모델·API + 테스트 (T2-02)
 - [x] Edge↔서버 연동 (T2-03), Android 시작·측정·결과 화면 (T2-04)
-- [ ] 커밋 (사용자): Edge·Service와 Client를 나눠 2회 권장
-- [ ] PA 반영 (사용자: `git pull` → `migrate` → Reload)
-- [ ] 웹캠 적용 후 5분 시나리오 (T2-05), 연결 장애 (T2-06), 직접 측정 오차 (T2-07), 증빙 F1-xx
+- [x] 커밋 `b028ccd`(Edge·Service), `bac5930`(Client), push (사용자)
+- [x] PA 반영 (사용자) — 새 세션 API 401 응답으로 확인
+- [x] 웹캠 적용 후 5분 시나리오 AFTER-01 (T2-05): 순공부 196·휴대폰 58(1회)·자리 비움 53(1회)·합계 306 일치, 2초 노출 미판정. 패딩 오검출은 사용자가 치워 회피(TS-03)
+- [ ] 연결 장애 실측 (T2-06), 측정 중 상태별 앱 화면 (F1-02) — F2 웹캠 테스트 때 함께
 
 ## Phase 3 — F2, Phase 4 — F3, Phase 5 — UI, Phase 6 — 배포, Phase 7 — PPT
 
