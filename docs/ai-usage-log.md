@@ -106,6 +106,6 @@ PPT 표 4칸(사용한 도구 / 맡긴 범위 / 결과를 검증한 방법 / 본
 | 도구 | Claude Code (Claude Opus 5.5) |
 | 맡긴 범위 | `Service_System/blog/stats.py`(통계 계산), 통계 API·웹 페이지·테스트, `Client_System` `StatsActivity`·`StatsCharts`(Canvas 차트) |
 | 검증 | `manage.py test blog`(122 OK, 손으로 계산한 기대값과 비교하는 테스트 10개), 에뮬레이터에서 시험 데이터로 화면 확인 |
-| 검증 주체 | Claude 자동. 본인 실제 기록으로 확인(T4-04)은 아직 |
+| 검증 주체 | Claude 자동(T4-01~03). T4-04는 사용자가 앱·웹에 로그인하고 Claude가 손 합산과 비교·캡처 |
 | 사용자 직접 수정 | 없음 |
-| 관련 커밋 | (사용자 커밋 후 기입) |
+| 관련 커밋 | `517cd50` (사용자) |
