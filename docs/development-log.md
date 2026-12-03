@@ -197,3 +197,13 @@
 | 테스트 | T3-01~T3-06 |
 | 남은 한계 | 영상 파일은 Edge에서 합칠 때까지 업로드되지 않음(측정 중 실시간 업로드 아님). Edge 두 개가 같은 대기열 폴더를 쓰면 둘 다 업로드를 시도(서버가 offset·완료 1회로 중복 저장은 막음). 512MB 무료 계정이라 보관 상한(기본 300MB) 초과 시 오래된 영상 삭제. 영상에 박스는 detect.py가 화면 표시(view_img) 모드일 때만 그려짐(웹캠 실행은 표시됨) |
 | 커밋 | (사용자 커밋 후 기입) |
+
+## DEV-06 — 2026-12-04 · 실측 중 발견한 오류 수정 (TS-04, TS-05)
+
+| 항목 | 내용 |
+| --- | --- |
+| TS-04 (사용자 수정) | `Edge_System/yolov5/studylens.py` 28행 `PERSON_CONF` 0.5 → 0.8. 빈 의자의 옷(`person 0.53`)을 사람으로 보지 않게 함. 근거(사용자 실측: 고개를 숙여도 사람 신뢰도는 0.8보다 높았고, 걸려 있는 옷 같은 오검출은 높아도 약 0.7이어서 그 사이인 0.8로 정함). 수정자: 사용자(값), Claude(주석). 확인: 재측정 F2-02 자리 비움 41초 |
+| TS-05 (Claude 수정) | `blog/models.py` `video_expected`(migration `0006_session_video_expected`), `serializers.py` `EdgeReportSerializer.has_video`·`get_upload_stalled`(영상이 있어야 하는 세션만 지연 판단), `views.py` `_edge_report`(종료 보고의 `has_video` 저장), `studylens.py` `_finish`(`has_video` = 영상 합치기 성공 여부), Android `UploadStatus.of`("영상 없음"), `RecordDetailActivity.renderVideo`, `SessionResultActivity.renderUpload`, 웹 `record_list.html`·`record_detail.html` |
+| 기존 → 변경 | 영상 기능 이전 세션도 "업로드 대기(빨간색)" → "영상 없음(회색)" |
+| 테스트 | 서버 112개 OK (`test_session_without_video_is_not_reported_as_stalled` 추가), Edge 17개 OK, 앱 빌드 성공 |
+| 커밋 | (사용자 커밋 후 기입) |

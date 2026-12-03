@@ -19,6 +19,8 @@
             </label>
         {% elif session.upload_status == 'EXPIRED' %}
             <p class="clip-expired">보관 용량 정책으로 영상이 삭제되었어요. 측정 기록과 대표 이미지는 남아 있어요.</p>
+        {% elif not session.video_expected and session.upload_status == 'NONE' %}
+            <p class="clip-expired">이 기록에는 녹화 영상이 없어요.</p>
         {% else %}
             <p class="clip-expired">영상 {% if session.upload_status == 'UPLOADING' %}업로드 중 ({{ session.upload_received|filesizeformat }} / {{ session.upload_size|filesizeformat }}){% else %}처리 중{% endif %} — 업로드가 끝나면 재생할 수 있어요.</p>
         {% endif %}

@@ -186,6 +186,13 @@ public class RecordDetailActivity extends AppCompatActivity {
         }
         layoutVideoMessage.setVisibility(View.VISIBLE);
         String state = session.optString("upload_status");
+        if ("NONE".equals(state) && !session.optBoolean("video_expected")
+                && "DONE".equals(session.optString("status"))) {  // 수정(TS-05)
+            textVideoMessage.setText("이 기록에는 녹화 영상이 없어요.");
+            progressUpload.setVisibility(View.GONE);
+            btnRetry.setVisibility(View.GONE);
+            return;
+        }
         if ("EXPIRED".equals(state)) {
             textVideoMessage.setText("보관 용량 정책으로 영상이 삭제되었어요.\n측정 기록과 대표 이미지는 남아 있어요.");
             progressUpload.setVisibility(View.GONE);

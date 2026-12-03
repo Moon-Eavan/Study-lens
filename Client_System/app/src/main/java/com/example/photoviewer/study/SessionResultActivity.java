@@ -89,6 +89,13 @@ public class SessionResultActivity extends AppCompatActivity {
         ((ProgressBar) findViewById(R.id.progressUploadResult)).setProgress((int) Math.round(progress * 10));
         ((TextView) findViewById(R.id.textUploadPercent)).setText(Math.round(progress) + "%");
         findViewById(R.id.btnRetryResult).setVisibility(upload.failed ? View.VISIBLE : View.GONE);
+        if ("NONE".equals(state) && !s.optBoolean("video_expected") && "DONE".equals(s.optString("status"))) {
+            // 수정(TS-05): Edge가 종료 보고에서 영상 없음을 알렸으면 업로드를 기다리지 않는다
+            title.setText("녹화 영상 없음");
+            desc.setText("이 세션은 녹화 영상 없이 측정 기록만 저장되었어요.");
+            findViewById(R.id.btnRetryResult).setVisibility(View.GONE);
+            return;
+        }
         if ("DONE".equals(state)) {
             title.setText("영상 업로드 완료");
             desc.setText(TimeFormat.korean(s.optDouble("video_duration_sec", 0)) + " 전체 영상 · "

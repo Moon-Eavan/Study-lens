@@ -213,6 +213,7 @@ class StudySessionViewSet(mixins.CreateModelMixin, mixins.ListModelMixin, mixins
             session.status = StudySession.RUNNING
         image = request.FILES.get('image')
         if final:
+            session.video_expected = report.validated_data.get('has_video', False)  # 추가(TS-05)
             session.status = StudySession.DONE
             session.ended_at = timezone.now()
             session.current_state = ''

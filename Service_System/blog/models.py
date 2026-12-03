@@ -104,6 +104,9 @@ class StudySession(models.Model):
     UPLOAD_EXPIRED = 'EXPIRED'      # 보관 용량 정책으로 영상 파일 삭제 (기록·썸네일은 유지)
     UPLOAD_CHOICES = [(s, s) for s in (UPLOAD_NONE, UPLOAD_UPLOADING, UPLOAD_DONE, UPLOAD_EXPIRED)]
     upload_status = models.CharField(max_length=10, choices=UPLOAD_CHOICES, default=UPLOAD_NONE)
+    # 수정(Phase 3, TS-05): Edge가 종료 보고 때 녹화 영상이 있다고 알린 세션만 업로드 지연을 판단한다
+    # (영상 녹화 기능 이전의 세션·녹화 실패 세션을 "업로드 대기"로 잘못 표시하던 문제)
+    video_expected = models.BooleanField(default=False)
     upload_size = models.BigIntegerField(default=0)       # Edge가 알려준 전체 크기
     upload_received = models.BigIntegerField(default=0)   # 서버가 받은 크기
     upload_updated_at = models.DateTimeField(blank=True, null=True)

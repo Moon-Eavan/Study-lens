@@ -33,6 +33,10 @@ public final class UploadStatus {
                 return stalled ? new UploadStatus("! 업로드 지연·재시도 대기", R.color.sl_red, true)
                         : new UploadStatus("업로드 중 " + Math.round(s.optDouble("upload_progress", 0)) + "%", R.color.sl_orange, false);
             default:
+                if (!s.optBoolean("video_expected")) {
+                    // 수정(TS-05): 영상 녹화 기능 이전 세션·녹화 실패 세션은 업로드 대기가 아니라 영상 없음
+                    return new UploadStatus("영상 없음", R.color.sl_muted, false);
+                }
                 return stalled ? new UploadStatus("! 영상 업로드 대기 (Edge 확인)", R.color.sl_red, true)
                         : new UploadStatus("영상 처리 중", R.color.sl_orange, false);
         }

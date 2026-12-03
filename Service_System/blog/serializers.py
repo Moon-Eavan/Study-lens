@@ -97,7 +97,7 @@ class StudySessionSerializer(serializers.ModelSerializer):
                   'phone_count', 'away_count', 'longest_study_sec', 'study_ratio', 'timeline',
                   'last_edge_update', 'edge_online', 'preview_url', 'post_id',
                   'upload_status', 'upload_size', 'upload_received', 'upload_progress', 'upload_stalled',
-                  'video_url', 'video_size', 'video_duration_sec', 'thumbnail_url']
+                  'video_url', 'video_size', 'video_duration_sec', 'thumbnail_url', 'video_expected']
         read_only_fields = [f for f in fields if f not in ('subject', 'title')]
 
     def validate_subject(self, value):
@@ -130,7 +130,8 @@ class StudySessionSerializer(serializers.ModelSerializer):
         now = timezone.now()
         if obj.upload_status == StudySession.UPLOAD_UPLOADING and obj.upload_updated_at:
             return now - obj.upload_updated_at > timedelta(seconds=30)
-        if obj.status == StudySession.DONE and obj.upload_status == StudySession.UPLOAD_NONE and obj.ended_at:
+        if (obj.status == StudySession.DONE and obj.upload_status == StudySession.UPLOAD_NONE and obj.ended_at
+                and obj.video_expected):  # 수정(TS-05): 영상이 없는 세션은 지연이 아님
             return now - obj.ended_at > timedelta(seconds=120)
         return False
 
@@ -181,6 +182,7 @@ class EdgeReportSerializer(serializers.Serializer):
     away_count = serializers.IntegerField(min_value=0)
     longest_study_sec = serializers.FloatField(min_value=0)
     timeline = serializers.JSONField(validators=[validate_timeline])
+    has_video = serializers.BooleanField(required=False, default=False)  # 추가(TS-05): 종료 보고 때 녹화 영상 유무
 
     def validate(self, attrs):
         parts = attrs['study_sec'] + attrs['phone_sec'] + attrs['away_sec'] + attrs['unavailable_sec']

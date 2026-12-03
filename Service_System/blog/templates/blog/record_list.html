@@ -20,7 +20,7 @@
                 <span class="record-thumb">{% if s.post and s.post.image %}<img src="{{ s.post.image.url }}" alt="공부 녹화 영상 썸네일">{% endif %}</span>
                 <span class="record-main">
                     <span class="subject-chip">{{ s.subject }}</span>
-                    <span class="upload-label upload-{{ s.upload_status|lower }}">{% if s.status != 'DONE' %}측정 중{% elif s.upload_status == 'DONE' %}✓ 업로드 완료{% elif s.upload_status == 'UPLOADING' %}업로드 중{% elif s.upload_status == 'EXPIRED' %}영상 만료{% else %}영상 처리 중{% endif %}</span>
+                    <span class="upload-label upload-{{ s.upload_status|lower }}">{% if s.status != 'DONE' %}측정 중{% elif s.upload_status == 'DONE' %}✓ 업로드 완료{% elif s.upload_status == 'UPLOADING' %}업로드 중{% elif s.upload_status == 'EXPIRED' %}영상 만료{% elif not s.video_expected %}영상 없음{% else %}영상 처리 중{% endif %}</span>
                     <strong>{{ s.title }}</strong>
                     <small>{{ s.started_at|date:"n월 j일 H:i" }}{% if s.ended_at %}–{{ s.ended_at|date:"H:i" }}{% endif %}</small>
                 </span>

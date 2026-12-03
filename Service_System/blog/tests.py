@@ -1115,9 +1115,17 @@ class SessionVideoTests(APITestCase):
         self.upload_all(pk)
         self.assertEqual(self.client.post('/api_root/edge/poll/', {}, format='json').data['retry_uploads'], [])
 
+    def test_session_without_video_is_not_reported_as_stalled(self):
+        # TS-05: 영상 녹화 기능 이전 세션·녹화 실패 세션은 "업로드 대기"가 아니라 영상 없음
+        pk = self.finished_session()  # 종료 보고에 has_video 없음
+        StudySession.objects.filter(pk=pk).update(ended_at=timezone.now() - timedelta(seconds=200))
+        data = self.client.get(f'{self.URL}{pk}/').data
+        self.assertFalse(data['video_expected'])
+        self.assertFalse(data['upload_stalled'])
+
     def test_upload_stalled_flags(self):
         pk = self.finished_session()
-        StudySession.objects.filter(pk=pk).update(ended_at=timezone.now() - timedelta(seconds=200))
+        StudySession.objects.filter(pk=pk).update(ended_at=timezone.now() - timedelta(seconds=200), video_expected=True)
         self.assertTrue(self.client.get(f'{self.URL}{pk}/').data['upload_stalled'])  # 종료 후 업로드 시작 안 됨
         self.client.post(f'{self.URL}{pk}/video/init/', {'size': len(VIDEO_BYTES)}, format='json')
         self.assertFalse(self.client.get(f'{self.URL}{pk}/').data['upload_stalled'])

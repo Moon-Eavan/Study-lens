@@ -25,7 +25,7 @@ UNAVAILABLE = 'UNAVAILABLE'
 STATES = (STUDYING, PHONE, AWAY, UNAVAILABLE)
 
 # --- 프레임 판단 기준 (선택 이유는 docs/development-log.md F1) ---
-PERSON_CONF = 0.5          # 사람: 배경 오검출(걸린 옷 등)을 줄이기 위해 0.5 이상만
+PERSON_CONF = 0.8          # 사람: 빈 의자의 옷 등이 사람으로 잡히는 오검출을 막기 위해 0.8 이상만 (사용자 실측: 고개 숙여도 사람 0.8 초과, 걸린 옷 오검출 최대 약 0.7 → 0.5에서 변경, TS-04)
 PERSON_MIN_AREA = 0.02     # 화면의 2% 미만인 작은 사람 박스는 무시 (멀리 지나가는 사람·오검출)
 PHONE_CONF = 0.35          # 휴대폰: 손에 가려 신뢰도가 낮게 나오는 경우가 많아 사람보다 낮게
 # 적용 전 측정(BEFORE-01)에서 휴대폰이 remote로 자주 검출되어 remote도 휴대폰 후보로 본다 (환경변수로 변경 가능)
@@ -431,6 +431,7 @@ class StudyLensEdge:
             save_meta(self.session_path, self.meta)
             self.video_done = self._finalize_video(self.session_path, self.meta, data['timeline'])
         duration, thumbnail = self.video_done
+        data['has_video'] = bool(duration)  # 추가(TS-05): 업로드할 녹화 영상이 있는지 서버에 알림
         if thumbnail is None:
             thumbnail = self._jpeg((640, 480), quality=85)  # 영상이 없으면 마지막 화면
         try:
