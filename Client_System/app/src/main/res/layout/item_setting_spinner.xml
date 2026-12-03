@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 추가(Phase 5): 설정 선택칸 항목 (Figma .settings select) -->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="40dp"
+    android:drawableEnd="@drawable/ic_arrow_drop"
+    android:gravity="center_vertical"
+    android:paddingStart="12dp"
+    android:paddingEnd="8dp"
+    android:textColor="@color/sl_ink"
+    android:textSize="13sp" />

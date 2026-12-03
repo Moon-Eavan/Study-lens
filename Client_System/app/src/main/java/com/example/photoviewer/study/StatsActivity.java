@@ -36,7 +36,7 @@ public class StatsActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         AuthStore.init(this);
         setContentView(R.layout.activity_stats);
-        findViewById(R.id.btnBack).setOnClickListener(v -> finish());
+        BottomNav.attach(this, BottomNav.STATS);  // 수정(Phase 5): 뒤로 버튼 대신 하단 내비게이션 탭
         tabDay = findViewById(R.id.tabDay);
         tabWeek = findViewById(R.id.tabWeek);
         tabMonth = findViewById(R.id.tabMonth);

@@ -196,12 +196,40 @@ class EdgeReportSerializer(serializers.Serializer):
 
 class UserSettingsSerializer(serializers.ModelSerializer):
     edge_online = serializers.SerializerMethodField()
+    # 추가(Phase 5): 설정 화면의 저장 공간·연결 정보 (Figma의 고정값 "6.8 GB / 10 GB", "192.168.0.12" 대신 실제 값)
+    username = serializers.SerializerMethodField()
+    video_storage_used_bytes = serializers.SerializerMethodField()
+    video_storage_limit_bytes = serializers.SerializerMethodField()
+    video_count = serializers.SerializerMethodField()
+    edge_seen_sec = serializers.SerializerMethodField()
 
     class Meta:
         model = UserSettings
         fields = ['daily_goal_min', 'phone_threshold_sec', 'away_threshold_sec', 'phone_alert',
-                  'edge_last_seen', 'camera_ok', 'edge_online']
+                  'edge_last_seen', 'camera_ok', 'edge_online', 'edge_seen_sec', 'username',
+                  'video_storage_used_bytes', 'video_storage_limit_bytes', 'video_count']
         read_only_fields = ['edge_last_seen', 'camera_ok']
+
+    def _videos(self, obj):
+        return StudySession.objects.filter(user=obj.user, upload_status=StudySession.UPLOAD_DONE)
+
+    def get_username(self, obj):
+        return obj.user.get_username()
+
+    def get_video_storage_used_bytes(self, obj):
+        return sum(self._videos(obj).values_list('video_size', flat=True))
+
+    def get_video_storage_limit_bytes(self, obj):
+        from django.conf import settings as dj_settings
+        return int(dj_settings.VIDEO_STORAGE_LIMIT_MB * 1024 * 1024)  # 서버 전체 보관 상한
+
+    def get_video_count(self, obj):
+        return self._videos(obj).count()
+
+    def get_edge_seen_sec(self, obj):
+        if obj.edge_last_seen is None:
+            return None
+        return int((timezone.now() - obj.edge_last_seen).total_seconds())
 
     def get_edge_online(self, obj):
         from .study import edge_online

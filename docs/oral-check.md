@@ -40,3 +40,8 @@ AI가 작성한 코드도 본인 코드로 보고 질문한다. 기능을 구현
 | 일평균·목표 달성률은? | 일평균 = 순공부 합 ÷ 일수(지난 기간은 전체 일수, 이번 주처럼 진행 중이면 오늘까지). 목표 달성률 = 날짜별로 순공부 ÷ 일일 목표(최대 100%)의 평균 | 같은 함수 |
 | 시간대별 패턴은 어떻게 나누나? | 세션 시작 시각 + 타임라인의 공부 구간을 실제 시각으로 펼친 뒤 시(0~23) 경계에서 잘라 더한다. 23:50에 시작해 20분 공부하면 23시 10분, 0시 10분 | `blog/stats.py` `_hourly` |
 | 차트 라이브러리는? | 쓰지 않았다. Android는 Canvas로 막대·도넛·선·캘린더를 직접 그리고, 웹은 CSS 막대로 그린다 | `StatsCharts.java`, `stats.html` |
+
+| Figma 디자인을 어떻게 옮겼나? React 코드를 그대로 썼나? | Figma Make의 React 코드는 화면 구성·색만 참고하고, Android는 Java/XML(VectorDrawable 아이콘, Canvas 차트), 웹은 Django 템플릿·CSS로 새로 만들었다. 라이브러리를 추가하지 않았다. 동작 없는 버튼(비밀번호 찾기·개인정보 처리방침·영상 전체 삭제 등)과 예시 숫자는 뺐다 | `HomeActivity.java`, `templates/blog/home.html` |
+| 홈·설정 화면의 값은 어디서 오나? | 홈의 오늘·이번 주 값은 통계와 같은 `stats.build_stats` 결과, Edge·웹캠 상태는 `UserSettings`(Edge가 1~2초마다 갱신), 저장 공간은 본인 업로드 완료 영상의 실제 크기 합. 앱 설정과 웹 설정은 같은 `UserSettings`에 저장되고 Edge는 다음 공부를 시작할 때 이 기준을 받는다 | `serializers.UserSettingsSerializer`, `context_processors.sidebar_storage` |
+| 하단 내비게이션은 어떻게 만들었나? | 화면마다 같은 `include_bottom_nav.xml`을 넣고 `BottomNav.attach`가 현재 탭 색을 바꾸고 클릭 시 해당 Activity를 연다. 이미 열려 있으면 새로 만들지 않고 앞으로 가져온다(`FLAG_ACTIVITY_REORDER_TO_FRONT`) | `study/BottomNav.java` |
+| 웹 시각이 9시간 다르게 나왔던 이유는? | 서버 `TIME_ZONE`이 UTC라 템플릿이 UTC로 표시했다(TS-06). 저장·계산은 UTC로 두고, `base.html`을 `{% timezone 'Asia/Seoul' %}`로 감싸 화면 표시만 한국 시간으로 바꿨다. 통계 날짜 계산은 원래부터 한국 시간 기준 | `templates/blog/base.html` 1행 |

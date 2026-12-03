@@ -86,5 +86,8 @@ macOS에서 `Failed to open 0`이면 시스템 설정 → 개인정보 보호 �
 | GET | `/api_root/images/`, `/api_root/images/<id>/`, `/api_root/images/<id>/file/` | 이미지 목록·단건·파일 (토큰, 본인 것만) |
 | POST/GET | `/api_root/sessions/…` | 공부 세션 시작·실시간 상태·종료·영상 업로드·영상 재생(Range) |
 | GET | `/api_root/stats/?period=day\|week\|month&date=` | 공부 통계 (웹 `/stats/`와 같은 계산) |
+| GET/PUT | `/api_root/settings/` | 일일 목표·감지 기준·알림, Edge 연결·저장 공간 (앱·웹 설정 공유) |
+
+웹 화면: `/`(홈), `/records/`(공부 기록), `/stats/`(통계), `/settings/`(설정), `/posts/`(이미지 블로그), `/accounts/login/`
 
 전체 목록: [`docs/architecture.md`](docs/architecture.md)

@@ -1,11 +1,10 @@
 {% extends 'blog/base.html' %}
 {% load studylens_extras %}
-{# 추가(Phase 4, F3): 웹 공부 통계. 값은 /api_root/stats/와 같은 blog/stats.build_stats 결과 (Figma Stats, 디자인 다듬기는 Phase 5) #}
+{# 추가(Phase 4, F3): 웹 공부 통계. 값은 /api_root/stats/와 같은 blog/stats.build_stats 결과 (Figma Stats). Phase 5: 사이드바 레이아웃·이전 기간 표시 수정 #}
 {% block title %}공부 통계 · StudyLens{% endblock %}
 {% block content %}
     <section class="stats">
-        <h1 class="section-title">공부 통계</h1>
-        <p class="muted">측정된 데이터를 바탕으로 공부 패턴을 살펴보세요</p>
+        <header class="page-head"><div><h1>공부 통계</h1><p class="muted">측정된 데이터를 바탕으로 공부 패턴을 살펴보세요</p></div></header>
 
         <div class="stats-toolbar">
             <div class="segment">
@@ -26,18 +25,23 @@
 
         <div class="stat-grid">
             <div class="stat-card"><small>누적 순공부 시간</small><b>{{ s.totals.study_sec|duration }}</b>
-                <span class="{% if s.previous.change_sec >= 0 %}positive{% else %}negative{% endif %}">이전 기간 대비 {% if s.previous.change_pct is not None %}{{ s.previous.change_pct }}%{% else %}-{% endif %} ({{ s.previous.change_sec|duration }}{% if s.previous.change_sec < 0 %} 감소{% endif %})</span></div>
+                {# 수정(Phase 5): 이전 기간 기록이 없으면 "이전 기간 대비 - (6분 24초)" 대신 "기록 없음" (앱과 같은 문구) #}
+                {% if s.previous.study_sec %}
+                    <span class="{% if s.previous.change_sec >= 0 %}positive{% else %}negative{% endif %}">{{ prev_label }} 대비 {% if s.previous.change_sec >= 0 %}+{% endif %}{{ s.previous.change_pct }}% ({% if s.previous.change_sec >= 0 %}+{% else %}−{% endif %}{{ s.previous.change_sec|abs_num|duration }})</span>
+                {% else %}
+                    <span>{{ prev_label }} 기록 없음</span>
+                {% endif %}</div>
             <div class="stat-card"><small>일평균 순공부</small><b>{{ s.totals.daily_avg_study_sec|duration }}</b><span>{{ s.totals.day_count }}일 기준</span></div>
             <div class="stat-card"><small>순공부 시간 비율</small><b>{{ s.totals.study_ratio }}%</b><span>전체 {{ s.totals.total_sec|duration }}</span></div>
             <div class="stat-card"><small>최장 연속 공부</small><b>{{ s.totals.longest_study_sec|duration }}</b><span>{{ s.totals.session_count }}회 공부</span></div>
             <div class="stat-card"><small>휴대폰 감지</small><b class="orange">{{ s.totals.phone_sec|duration }}</b><span>총 {{ s.totals.phone_count }}회</span></div>
             <div class="stat-card"><small>자리 비움</small><b>{{ s.totals.away_sec|duration }}</b><span>총 {{ s.totals.away_count }}회</span></div>
             <div class="stat-card"><small>측정 불가</small><b class="red">{{ s.totals.unavailable_sec|duration }}</b><span>Edge·웹캠 장애</span></div>
-            <div class="stat-card"><small>일일 목표 달성률</small><b>{{ s.goal.avg_rate }}%</b><span>목표 {{ s.goal.daily_goal_min }}분 · 달성 {{ s.goal.days_met }}/{{ s.goal.days_counted }}일 · 오늘 {{ s.goal.today_rate }}%</span></div>
+            <div class="stat-card"><small>일일 목표 달성률</small><b>{{ s.goal.avg_rate }}%</b><span>목표 {{ s.goal.daily_goal_min|duration_min }} · 달성 {{ s.goal.days_met }}/{{ s.goal.days_counted }}일 · 오늘 {{ s.goal.today_rate }}%</span></div>
         </div>
 
         <h2>날짜별 공부 시간</h2>
-        <p class="legend"><i class="seg-studying"></i>순공부 <i class="seg-phone"></i>제외 시간(휴대폰·자리 비움·측정 불가)</p>
+        <p class="legend"><i class="lg-focus"></i>순공부 <i class="lg-excluded"></i>제외 시간(휴대폰·자리 비움·측정 불가)</p>
         <div class="day-bars">
             {% for d in s.days %}
                 <div class="day-col" title="{{ d.date }} 순공부 {{ d.study_sec|duration }} / 전체 {{ d.total_sec|duration }} ({{ d.study_ratio }}%)">

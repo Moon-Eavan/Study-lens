@@ -1,10 +1,10 @@
 {% extends 'blog/base.html' %}
+{% load studylens_extras %}
 {# 추가(Phase 3, F2): 웹 공부 기록 목록. 과목·날짜 필터와 검색은 서버에서 처리 #}
 {% block title %}공부 기록 · StudyLens{% endblock %}
 {% block content %}
     <section class="records">
-        <h1 class="section-title">공부 기록 <span class="count">{{ sessions|length }}</span></h1>
-        <p class="muted">측정한 공부 시간과 전체 녹화 영상을 확인하세요</p>
+        <header class="page-head"><div><h1>공부 기록 <span class="count">{{ sessions|length }}</span></h1><p class="muted">측정한 공부 시간과 전체 녹화 영상을 확인하세요</p></div></header>
         <form method="GET" class="record-filter">
             <input type="search" name="q" value="{{ q }}" placeholder="공부 제목 또는 과목 검색">
             <input type="date" name="date" value="{{ date }}" aria-label="날짜 필터">
@@ -24,7 +24,7 @@
                     <strong>{{ s.title }}</strong>
                     <small>{{ s.started_at|date:"n월 j일 H:i" }}{% if s.ended_at %}–{{ s.ended_at|date:"H:i" }}{% endif %}</small>
                 </span>
-                <span class="record-metric"><small>순공부</small><b>{{ s.study_sec|floatformat:0 }}초</b><em>{{ s.study_ratio }}%</em></span>
+                <span class="record-metric"><small>순공부</small><b>{{ s.study_sec|duration }}</b><em>{{ s.study_ratio }}%</em></span>
             </a>
         {% empty %}
             <div class="empty-state">조건에 맞는 공부 기록이 없어요. 검색어나 필터를 바꿔 보세요.</div>

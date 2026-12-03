@@ -232,3 +232,45 @@
 | 테스트 | T4-01~T4-03 |
 | 남은 한계 | 자정을 넘긴 세션은 시작일로 집계(시간대별 패턴은 실제 시각으로 나눔). 측정 중(RUNNING) 세션은 종료 전까지 통계에 없음. 계산이 조회 때마다 일어나 기록이 매우 많아지면 느려질 수 있음 |
 | 커밋 | `517cd50` (사용자) |
+
+## DEV-08 — 2026-12-04 · Phase 5 Figma UI (3-3) + 웹 시각 오류 수정 (TS-06)
+
+| 항목 | 내용 |
+| --- | --- |
+| 관련 | 3-3 (공통+추가 기능 사용자 시나리오·UI), F1·F2·F3 화면 연결, 2-2(이미지 블로그 위치 이동) |
+| 기존 동작 | Android: 로그인 후 Photo Blog 이미지 목록, 그 위에 임시 버튼(공부 시작·기록·통계). 웹: 상단 헤더 + `/`가 게시물 목록. 설정 화면 없음(설정 API만). 웹 통계는 이전 기간 기록이 없으면 "이전 기간 대비 - (6분 24초)". 웹 시각이 UTC로 표시(TS-06) |
+| 변경된 동작 | Android: 로그인 → StudyLens 홈, 하단 내비게이션 4탭(홈·기록·통계·설정). 웹: 왼쪽 사이드바(홈·공부 기록·통계·설정·이미지 블로그, 저장 공간, 프로필·로그아웃), `/`는 홈 대시보드. 앱·웹 설정이 같은 `UserSettings`에 저장되어 Edge 감지 기준에 반영. 모든 숫자는 서버 실제 값 |
+
+| 파일 | 위치 | 내용 |
+| --- | --- | --- |
+| `Service_System/blog/serializers.py` | `UserSettingsSerializer` 197 | `username`, `video_storage_used_bytes`(본인 업로드 완료 영상 합), `video_storage_limit_bytes`(`VIDEO_STORAGE_LIMIT_MB`), `video_count`, `edge_seen_sec` 추가 — Figma의 고정값("6.8 GB / 10 GB", "192.168.0.12") 대신 |
+| `Service_System/blog/views.py` | `home` 533, `settings_page` 557, `stats_page` 520(`prev_label`) | 웹 홈(오늘·이번 주 통계는 `stats.build_stats`, Edge 상태, 최근 기록 3개), 웹 설정(저장 후 `?saved=1`로 이동) |
+| `Service_System/blog/forms.py` | `UserSettingsForm` 25, `_with_current` 18 | 앱과 같은 선택지, 범위 검증은 모델 validator |
+| `Service_System/blog/context_processors.py` | 신규 `sidebar_storage` 11 | 사이드바 저장 공간 카드(실제 값) |
+| `Service_System/mysite/settings.py` | `TEMPLATES` | context processor 등록 |
+| `Service_System/blog/urls.py` | 12~14 | `/` → `home`, `/posts/` → `post_list`(이름 유지), `/settings/` |
+| `templates/blog/base.html` | 전체 | 사이드바 레이아웃, **`{% timezone 'Asia/Seoul' %}`로 웹 시각을 한국 시간으로 (TS-06)** |
+| `templates/blog/home.html`, `settings.html`, `_icon.html`, `_logo.html` | 신규 | 홈·설정, Figma 선 아이콘·로고(SVG) |
+| `templates/registration/login.html` | 수정 | Figma 데스크톱 로그인(왼쪽 소개, 오른쪽 폼) |
+| `templates/blog/stats.html` | 카드 1 | 이전 기간 기록이 없으면 "이전 주 기록 없음", 있으면 "이전 주 대비 +40.4% (+1시간 10분)". 목표 "300분" → "5시간". 범례 색을 막대와 같게 |
+| `templates/blog/record_list.html`, `post_list.html` | 머리말 | 사이드바용 머리말, 순공부를 "25분"처럼 |
+| `templatetags/studylens_extras.py` | `duration_min`, `clock`, `abs_num` | 표시 필터 |
+| `static/blog/css/style.css` | 691~ | Figma 토큰(색) 기반 사이드바·홈·설정·로그인, 860px 이하에서 사이드바를 위쪽 가로 메뉴로 |
+| `Service_System/blog/tests.py` | `test_settings_include_real_storage_and_username` 906, `test_web_stats_previous_period_text` 1346, `Phase5WebTests` 1356 | 123 → 131개 |
+| `Client_System/.../study/BottomNav.java` | 신규 `attach` 30 | 탭 4개, 열려 있는 탭은 앞으로 가져옴(`REORDER_TO_FRONT`) |
+| `Client_System/.../study/HomeActivity.java` | 신규 `loadStats` 105, `loadStatus` 152(5초마다), `loadRecent` 181 | 인사·오늘 순공부·목표 달성률·전체/휴대폰/자리 비움, 공부 시작(진행 중이면 측정 화면), 이번 주 막대, Edge·웹캠 상태, 최근 기록 3개 |
+| `Client_System/.../study/StudySettingsActivity.java` | 신규 `load` 101, `save` 134 | 일일 목표·휴대폰·자리 비움 기준·알림 → `PUT /api_root/settings/`(PATCH 미지원), 녹화 형식(고정), 연결 정보, 저장 공간, 이미지 목록, 로그아웃 |
+| `res/layout/activity_home.xml`, `activity_study_settings.xml`, `include_bottom_nav.xml`, `item_setting_spinner.xml`, `item_setting_dropdown.xml`, `drawable/sl_ic_*`, `sl_logo_mark`, `sl_hero*`, `sl_soft_icon`, `ic_arrow_drop` | 신규 | Figma 아이콘(선 경로를 VectorDrawable로), 홈 다크 카드 |
+| `LoginActivity.java` 71, `activity_login.xml` | 수정 | 로그인 후 홈으로, Figma 로그인 디자인 (입력칸 id 그대로) |
+| `RecordsActivity.java` 66, `StatsActivity.java` 39, `activity_records.xml`, `activity_stats.xml` | 수정 | 뒤로 버튼 → 하단 내비 |
+| `SessionResultActivity.java` 141 | 수정 | "홈으로" → `HomeActivity` |
+| `MainActivity.java`, `activity_main.xml` | 수정 | Phase 2~4 임시 버튼 3개와 처리 함수 제거 (홈·하단 내비로 옮김) |
+| `AndroidManifest.xml`, `themes.xml` | 수정 | 화면 등록, 내비·설정·로그인 스타일 |
+
+| 항목 | 내용 |
+| --- | --- |
+| Figma에서 뺀 것 (동작 없는 버튼·고정값) | 로그인 "로그인 상태 유지"·"비밀번호 찾기"·회원가입·소셜 로그인 / 설정 "프로필 수정"·"개인정보 처리방침"·"영상 전체 삭제"·녹화 해상도·화질 선택(Edge 고정 640×360·10fps·400kbps) / 웹 홈 "공부 시작" 버튼(웹은 카메라를 열지 않음 → "공부 시작은 Android 앱에서" 안내) / 모든 예시 숫자 |
+| 검토한 대안 | Android 하단 내비를 Fragment 1개 화면으로: 기존 Activity(기록·통계)를 크게 바꿔야 해서 Activity 4개 + 공통 `include` 채택. 웹 시각은 `TIME_ZONE='Asia/Seoul'`로 바꾸는 방법도 있으나 DB 날짜 조회(`__date`) 등 서버 동작 전체에 영향 → 표시(템플릿)만 한국 시간으로 |
+| 테스트 | T5-01~T5-05 |
+| 남은 한계 | 하단 내비 탭 이동은 Activity 스택이라 뒤로 가기가 이전 탭으로 돌아감. 웹 홈 상태는 새로고침해야 갱신(앱 홈은 5초마다). PA 반영 전(로컬 시험 서버에서만 확인) |
+| 커밋 | (사용자 커밋 후 기입) |

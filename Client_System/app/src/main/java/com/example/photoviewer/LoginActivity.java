@@ -24,7 +24,7 @@ import java.net.URLEncoder;
 
 /**
  * 추가(Phase 1, 2-1·3-3): 로그인 화면. POST /api-token-auth/ (username, password) → 토큰을 AuthStore에 저장.
- * 이미 토큰이 있으면 바로 목록 화면으로 간다. Figma 디자인은 Phase 5에서 적용한다.
+ * 이미 토큰이 있으면 바로 홈 화면으로 간다. (Phase 5) Figma Login 디자인 적용.
  */
 public class LoginActivity extends AppCompatActivity {
 
@@ -67,7 +67,8 @@ public class LoginActivity extends AppCompatActivity {
     }
 
     private void openMain() {
-        startActivity(new Intent(this, MainActivity.class));
+        // 수정(Phase 5): 로그인 후 첫 화면을 Photo Blog 목록에서 StudyLens 홈으로 변경 (이미지 목록은 설정 > 이미지 목록)
+        startActivity(new Intent(this, com.example.photoviewer.study.HomeActivity.class));
         finish();
     }
 

@@ -63,7 +63,7 @@ public class RecordsActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         AuthStore.init(this);
         setContentView(R.layout.activity_records);
-        findViewById(R.id.btnBack).setOnClickListener(v -> finish());
+        BottomNav.attach(this, BottomNav.RECORDS);  // 수정(Phase 5): 뒤로 버튼 대신 하단 내비게이션 탭
         btnDate = findViewById(R.id.btnDate);
         textEmpty = findViewById(R.id.textEmpty);
         editSearch = findViewById(R.id.editSearch);

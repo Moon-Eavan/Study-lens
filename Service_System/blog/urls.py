@@ -9,7 +9,9 @@ router.register('images', views.ImageViewSet, basename='images')  # 추가(Phase
 router.register('sessions', views.StudySessionViewSet, basename='study-session')  # 추가(Phase 2, F1)
 
 urlpatterns = [
-    path('', views.post_list, name='post_list'),
+    path('', views.home, name='home'),  # 수정(Phase 5): 첫 화면을 StudyLens 홈으로
+    path('posts/', views.post_list, name='post_list'),  # 수정(Phase 5): Photo Blog 목록은 /posts/ (이름 유지)
+    path('settings/', views.settings_page, name='settings_page'),  # 추가(Phase 5)
     path('post/<int:pk>/', views.post_detail, name='post_detail'),
     path('post/new/', views.post_new, name='post_new'),
     path('post/<int:pk>/edit/', views.post_edit, name='post_edit'),

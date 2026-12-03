@@ -903,6 +903,13 @@ class UserSettingsApiTests(APITestCase):
         self.assertEqual((data['daily_goal_min'], data['phone_threshold_sec'], data['away_threshold_sec']), (300, 10, 30))
         self.assertTrue(data['phone_alert'])
 
+    def test_settings_include_real_storage_and_username(self):
+        data = self.client.get(self.URL).data
+        self.assertEqual(data['username'], 'settings_user')
+        self.assertEqual((data['video_storage_used_bytes'], data['video_count']), (0, 0))
+        self.assertGreater(data['video_storage_limit_bytes'], 0)
+        self.assertIsNone(data['edge_seen_sec'])
+
     def test_put_updates_and_validates_ranges(self):
         response = self.client.put(self.URL, {'daily_goal_min': 240, 'phone_threshold_sec': 5,
                                               'away_threshold_sec': 60, 'phone_alert': False}, format='json')
@@ -1334,3 +1341,93 @@ class StatsApiTests(APITestCase):
         self.assertContains(response, '1시간 25분')   # 5100초
         self.assertContains(response, '77.3%')
         self.assertContains(response, '자료구조')
+
+    # 추가(Phase 5): 이전 기간 대비 표시 (11/23 주 5100초, 이전 주 2000초 → +155.0%, +51분 40초)
+    def test_web_stats_previous_period_text(self):
+        self.client.force_login(self.user)
+        response = self.client.get(reverse('stats_page'), {'period': 'week', 'date': '2026-11-23'})
+        self.assertContains(response, '이전 주 대비 +155.0% (+51분 40초)')
+        # 11/16 주의 이전 주(11/9~15)는 기록이 없다 → "- (…)" 대신 "기록 없음"
+        response = self.client.get(reverse('stats_page'), {'period': 'week', 'date': '2026-11-16'})
+        self.assertContains(response, '이전 주 기록 없음')
+        self.assertNotContains(response, '대비 -')
+
+
+class Phase5WebTests(TestCase):
+    """추가(Phase 5): 웹 홈·설정·사이드바 (값은 실제 DB 값)."""
+
+    @classmethod
+    def setUpTestData(cls):
+        from .models import UserSettings
+        User = get_user_model()
+        cls.user = User.objects.create_user(username='web5_3591', password='unused-pw')
+        cls.other = User.objects.create_user(username='web5_other', password='unused-pw')
+        now = timezone.now()
+        # 오늘 세션: 순공부 600초, 휴대폰 120초(1회), 업로드 완료 영상 5MB
+        StudySession.objects.create(
+            user=cls.user, subject='자료구조', title='홈 기록 3591', status=StudySession.DONE,
+            started_at=now - timedelta(minutes=15), ended_at=now - timedelta(minutes=2),
+            total_sec=780, study_sec=600, phone_sec=120, phone_count=1, away_sec=60, away_count=1,
+            upload_status=StudySession.UPLOAD_DONE, video_size=5 * 1024 * 1024, video_expected=True)
+        StudySession.objects.create(
+            user=cls.other, subject='x', title='남의 기록', status=StudySession.DONE,
+            started_at=now - timedelta(minutes=30), total_sec=100, study_sec=100,
+            upload_status=StudySession.UPLOAD_DONE, video_size=50 * 1024 * 1024)
+        UserSettings.for_user(cls.user)
+
+    def setUp(self):
+        self.client.force_login(self.user)
+
+    def test_home_requires_login(self):
+        self.client.logout()
+        response = self.client.get(reverse('home'))
+        self.assertEqual(response.status_code, 302)
+        self.assertIn('/accounts/login/', response['Location'])
+
+    def test_home_shows_real_today_values_and_recent_own_records(self):
+        response = self.client.get(reverse('home'))
+        self.assertContains(response, '10분')          # 순공부 600초
+        self.assertContains(response, '13분')          # 전체 780초
+        self.assertContains(response, '2분')           # 휴대폰 120초
+        self.assertContains(response, '홈 기록 3591')
+        self.assertNotContains(response, '남의 기록')
+        self.assertContains(response, '공부 시작은 Android 앱에서')
+
+    def test_photo_blog_list_moved_to_posts(self):
+        self.assertEqual(reverse('post_list'), '/posts/')
+        self.assertContains(self.client.get('/posts/'), 'Photo Blog')
+
+    def test_sidebar_storage_uses_own_uploaded_videos(self):
+        response = self.client.get(reverse('home'))
+        self.assertContains(response, '5.0 MB')
+        self.assertContains(response, '녹화 영상 1개')
+
+    def test_settings_page_saves_values(self):
+        from .models import UserSettings
+        response = self.client.get(reverse('settings_page'))
+        self.assertContains(response, '일일 공부 목표')
+        response = self.client.post(reverse('settings_page'), {
+            'daily_goal_min': 180, 'phone_threshold_sec': 15, 'away_threshold_sec': 60})  # 알림 체크 해제
+        self.assertRedirects(response, reverse('settings_page') + '?saved=1')
+        s = UserSettings.objects.get(user=self.user)
+        self.assertEqual((s.daily_goal_min, s.phone_threshold_sec, s.away_threshold_sec, s.phone_alert),
+                         (180, 15, 60, False))
+        self.assertContains(self.client.get(reverse('settings_page') + '?saved=1'), '저장했어요')
+
+    def test_settings_page_rejects_out_of_range(self):
+        from .models import UserSettings
+        response = self.client.post(reverse('settings_page'), {
+            'daily_goal_min': 180, 'phone_threshold_sec': 1, 'away_threshold_sec': 60, 'phone_alert': 'on'})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(UserSettings.objects.get(user=self.user).phone_threshold_sec, 10)
+
+    def test_web_times_are_shown_in_kst(self):
+        """TS-06: 서버 TIME_ZONE은 UTC지만 웹 화면 시각은 한국 시간이어야 한다 (앱과 같은 시각)."""
+        import datetime as _dt
+        from zoneinfo import ZoneInfo
+        s = StudySession.objects.create(
+            user=self.user, subject='시각', title='KST 3591', status=StudySession.DONE,
+            started_at=_dt.datetime(2026, 12, 3, 16, 0, tzinfo=_dt.timezone.utc),   # = 12/4 01:00 KST
+            ended_at=_dt.datetime(2026, 12, 3, 16, 30, tzinfo=_dt.timezone.utc), total_sec=1800, study_sec=1500)
+        self.assertContains(self.client.get(reverse('record_list'), {'q': 'KST'}), '12월 4일 01:00–01:30')
+        self.assertContains(self.client.get(reverse('record_detail', args=[s.pk])), '01:00')

@@ -1,47 +1,50 @@
-{% load static %}<!DOCTYPE html>
+{% load static tz %}<!DOCTYPE html>{% timezone 'Asia/Seoul' %}{# 수정(Phase 5, TS-06): 웹 화면의 모든 시각을 한국 시간으로 (서버 TIME_ZONE은 UTC) #}
 <html lang="ko">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{% block title %}Photo Blog{% endblock %}</title>
+    <title>{% block title %}StudyLens{% endblock %}</title>
     <link rel="stylesheet" href="{% static 'blog/css/style.css' %}">
 </head>
-<body>
-    <header class="site-header">
-        <div class="container header-inner">
-            <a class="brand" href="{% url 'post_list' %}">
-                <span class="brand-mark" aria-hidden="true"></span>
-                Photo Blog
-            </a>
-            <nav class="nav">
-                {% if user.is_authenticated %}
-                    <a class="nav-link" href="{% url 'record_list' %}">공부 기록</a>
-                    <a class="nav-link" href="{% url 'stats_page' %}">통계</a>
-                    <a class="nav-link" href="{% url 'post_list' %}">홈</a>
-                    <a class="nav-link" href="{% url 'post_new' %}">새 게시물 작성</a>
-                    <span class="nav-user" title="로그인 사용자">
-                        <span class="avatar" aria-hidden="true">{{ user.username|first|upper }}</span>
-                        {{ user.username }}
-                    </span>
-                    {# 추가(Phase 1, 2-1): 로그아웃은 POST (Django 4.2 LogoutView) #}
-                    <form method="POST" action="{% url 'logout' %}" class="nav-logout">
-                        {% csrf_token %}
-                        <button type="submit" class="nav-link nav-logout-btn">로그아웃</button>
-                    </form>
-                {% else %}
-                    {# 수정(Phase 1): admin 로그인 대신 서비스 로그인 화면 #}
-                    <a class="nav-user nav-login" href="{% url 'login' %}">로그인</a>
-                {% endif %}
-            </nav>
+{# 수정(Phase 5): 상단 헤더 → Figma 데스크톱 사이드바 레이아웃 (홈·공부 기록·통계·설정 + 이미지 블로그, 저장 공간, 프로필·로그아웃) #}
+<body class="{% if user.is_authenticated %}with-sidebar{% else %}auth-page{% endif %}">
+{% if user.is_authenticated %}
+    {% with u=request.resolver_match.url_name %}
+    <aside class="sidebar">
+        <a class="sidebar-brand" href="{% url 'home' %}">{% include 'blog/_logo.html' %}<span>StudyLens</span></a>
+        <nav class="sidebar-nav" aria-label="주 메뉴">
+            <a class="{% if u == 'home' %}active{% endif %}" href="{% url 'home' %}">{% include 'blog/_icon.html' with name='home' %}홈</a>
+            <a class="{% if u == 'record_list' or u == 'record_detail' %}active{% endif %}" href="{% url 'record_list' %}">{% include 'blog/_icon.html' with name='records' %}공부 기록</a>
+            <a class="{% if u == 'stats_page' %}active{% endif %}" href="{% url 'stats_page' %}">{% include 'blog/_icon.html' with name='stats' %}통계</a>
+            <a class="{% if u == 'settings_page' %}active{% endif %}" href="{% url 'settings_page' %}">{% include 'blog/_icon.html' with name='settings' %}설정</a>
+            {# 공통 요구(Image Blog): 기존 Photo Blog 게시물 목록·작성 #}
+            <a class="{% if u == 'post_list' or u == 'post_detail' or u == 'post_new' or u == 'post_edit' %}active{% endif %}" href="{% url 'post_list' %}">{% include 'blog/_icon.html' with name='image' %}이미지 블로그</a>
+        </nav>
+        <div class="sidebar-storage">
+            <small>영상 저장 공간</small>
+            <b>{{ storage.used_mb|floatformat:1 }} MB <span>/ {{ storage.limit_mb|floatformat:0 }} MB</span></b>
+            <div class="meter"><i style="width: {{ storage.pct|floatformat:2 }}%"></i></div>
+            <small>녹화 영상 {{ storage.count }}개</small>
         </div>
-    </header>
-
-    <main class="container main">
+        <div class="sidebar-profile">
+            <span class="avatar" aria-hidden="true">{{ user.username|first|upper }}</span>
+            <span class="who"><b>{{ user.username }}</b><small>StudyLens 계정</small></span>
+            {# 추가(Phase 1, 2-1): 로그아웃은 POST (Django 4.2 LogoutView) #}
+            <form method="POST" action="{% url 'logout' %}">
+                {% csrf_token %}
+                <button type="submit" class="icon-btn" title="로그아웃" aria-label="로그아웃">{% include 'blog/_icon.html' with name='logout' %}</button>
+            </form>
+        </div>
+    </aside>
+    {% endwith %}
+    <main class="app-main">
         {% block content %}{% endblock %}
     </main>
-
-    <footer class="site-footer">
-        <div class="container">Photo Blog · Django + Android PhotoViewer</div>
-    </footer>
+{% else %}
+    <main class="auth-main">
+        {% block auth_content %}{% endblock %}
+    </main>
+{% endif %}
 </body>
 </html>
+{% endtimezone %}

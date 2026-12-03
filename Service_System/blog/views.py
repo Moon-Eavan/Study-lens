@@ -12,7 +12,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .clip_storage import enforce_clip_storage_limit
-from .forms import PostForm
+from .forms import PostForm, UserSettingsForm
 from . import stats, study, video
 from .models import MonitorConfig, Post, StudySession, UserSettings
 from .serializers import (EdgeReportSerializer, ImageSerializer, MonitorConfigSerializer, PostSerializer,
@@ -517,4 +517,56 @@ def stats_page(request):
         's': data, 'hours': hours, 'cal': cal,
         'prev_anchor': prev_anchor, 'next_anchor': next_anchor,
         'is_current': start <= stats.today() <= _dt.date.fromisoformat(data['end']),
+        'prev_label': {'day': '전날', 'week': '이전 주', 'month': '이전 달'}[data['period']],  # 추가(Phase 5)
+    })
+
+
+# ---------------------------------------------------------------------------
+# 추가(Phase 5): 웹 홈(대시보드)·설정 (Figma Dashboard·Settings, 데스크톱)
+# 값은 모두 실제 데이터: 오늘·이번 주 통계는 stats.build_stats(앱 홈과 같은 계산), Edge 상태는 UserSettings
+# ---------------------------------------------------------------------------
+
+WEEKDAY_LABELS = ['월', '화', '수', '목', '금', '토', '일']
+
+
+@login_required
+def home(request):
+    today = stats.build_stats(request.user, 'day')
+    week = stats.build_stats(request.user, 'week')
+    settings_obj = UserSettings.for_user(request.user)
+    active = StudySession.objects.filter(user=request.user, status__in=StudySession.ACTIVE_STATUSES).first()
+    recent = (StudySession.objects.filter(user=request.user, status=StudySession.DONE)
+              .select_related('post').order_by('-started_at', '-created_at')[:3])
+    max_day = max([d['study_sec'] for d in week['days']] + [1])
+    week_bars = [dict(d, label=WEEKDAY_LABELS[i], pct=d['study_sec'] / max_day * 100)
+                 for i, d in enumerate(week['days'])]
+    local_now = timezone.now().astimezone(stats.tz())
+    local_today, now_hour = local_now.date(), local_now.hour
+    greeting = ('좋은 아침이에요' if 5 <= now_hour < 12 else '오후도 힘내요' if now_hour < 18
+                else '오늘도 수고했어요' if now_hour < 23 else '늦은 시간까지 수고 많아요')
+    return render(request, 'blog/home.html', {
+        'today': today, 'week': week, 'week_bars': week_bars, 'recent': recent, 'active': active,
+        'edge_online': study.edge_online(settings_obj.edge_last_seen), 'camera_ok': settings_obj.camera_ok,
+        'edge_last_seen': settings_obj.edge_last_seen, 'greeting': greeting,
+        'today_label': '{0}년 {1}월 {2}일 {3}요일'.format(
+            local_today.year, local_today.month, local_today.day, WEEKDAY_LABELS[local_today.weekday()]),
+    })
+
+
+@login_required
+def settings_page(request):
+    settings_obj = UserSettings.for_user(request.user)
+    saved = False
+    if request.method == 'POST':
+        form = UserSettingsForm(request.POST, instance=settings_obj)
+        if form.is_valid():
+            form.save()
+            return redirect('{0}?saved=1'.format(request.path))
+    else:
+        form = UserSettingsForm(instance=settings_obj)
+        saved = request.GET.get('saved') == '1'
+    return render(request, 'blog/settings.html', {
+        'form': form, 'saved': saved,
+        'edge_online': study.edge_online(settings_obj.edge_last_seen), 'camera_ok': settings_obj.camera_ok,
+        'edge_last_seen': settings_obj.edge_last_seen,
     })

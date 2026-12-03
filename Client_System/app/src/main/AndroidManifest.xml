@@ -45,6 +45,14 @@
             android:name=".SettingsActivity"
             android:exported="false" />
 
+        <!-- 추가(Phase 5): 홈(로그인 후 첫 화면)·설정, 하단 내비게이션 탭 -->
+        <activity
+            android:name=".study.HomeActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+        <activity
+            android:name=".study.StudySettingsActivity"
+            android:exported="false" />
         <!-- 추가(Phase 2, F1): 공부 시작·실시간 측정·결과 -->
         <activity
             android:name=".study.StartSessionActivity"

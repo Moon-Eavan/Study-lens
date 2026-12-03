@@ -109,6 +109,17 @@ Android ─HTTP GET─> /api_root/Post/ (목록, 이미지 URL), GET/PUT /api_ro
 | GET | `/api_root/stats/?period=day\|week\|month&date=YYYY-MM-DD` | Android | 통계(`totals`, `previous`, `days`, `by_subject`, `hourly`, `goal`, `calendar`, `empty`). 날짜 생략 시 오늘(한국 시간), 잘못된 값 400 |
 | GET | `/stats/?period=&date=` | 웹 | 같은 계산(`blog/stats.build_stats`)을 템플릿으로 표시 |
 
+**[현재] Phase 5 (3-3 UI)에서 추가·변경**
+
+| Method | 경로 | 호출 | 설명 |
+| --- | --- | --- | --- |
+| GET/PUT | `/api_root/settings/` | Android | 응답에 `username`, `video_storage_used_bytes`, `video_storage_limit_bytes`, `video_count`, `edge_seen_sec` 추가(읽기 전용) |
+| GET | `/` | 웹 | 홈 대시보드 (이전에는 게시물 목록) |
+| GET | `/posts/` | 웹 | Photo Blog 게시물 목록 (URL 이름 `post_list` 유지, 이전 `/`) |
+| GET/POST | `/settings/` | 웹 | 설정 (앱과 같은 `UserSettings`) |
+
+웹 화면의 시각은 `base.html`의 `{% timezone 'Asia/Seoul' %}`로 한국 시간 표시 (저장·계산은 UTC, TS-06).
+
 ## 5. 데이터 모델
 
 **[현재]** `Post`(author FK User, title, text, created_date, published_date, image, clip, clip_expired), `MonitorConfig`(pk=1 단일 행).
@@ -150,7 +161,8 @@ Android ─HTTP GET─> /api_root/Post/ (목록, 이미지 URL), GET/PUT /api_ro
 | 인증 | 없음 | 토큰 |
 | 영상 | 이벤트 전후 약 6초 클립 | 세션 전체 영상 |
 | Edge 동작 시작 | 실행 즉시 상시 감시 | 사용자가 앱에서 공부를 시작했을 때만 측정·녹화 |
-| Android | 게시물 사진 뷰어 | 로그인·측정·기록·영상·통계 앱 |
+| Android | 게시물 사진 뷰어 | 로그인·측정·기록·영상·통계 앱 (하단 내비: 홈·기록·통계·설정, 기존 이미지 목록은 설정에서 진입) |
+| 웹 | 상단 헤더 + 게시물 목록 | 사이드바(홈·공부 기록·통계·설정·이미지 블로그) + 홈 대시보드 |
 
 ## 9. 설계 대안과 선택 이유 (결정 시 추가)
 

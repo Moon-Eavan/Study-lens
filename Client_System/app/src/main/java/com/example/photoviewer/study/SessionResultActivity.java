@@ -14,7 +14,6 @@ import androidx.core.content.ContextCompat;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.photoviewer.AuthStore;
-import com.example.photoviewer.MainActivity;
 import com.example.photoviewer.R;
 
 import org.json.JSONException;
@@ -139,7 +138,7 @@ public class SessionResultActivity extends AppCompatActivity {
     }
 
     private void openMain() {
-        Intent intent = new Intent(this, MainActivity.class);
+        Intent intent = new Intent(this, HomeActivity.class);  // 수정(Phase 5): 홈 화면으로
         intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         startActivity(intent);
         finish();

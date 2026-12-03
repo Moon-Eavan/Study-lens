@@ -1,0 +1,63 @@
+{% extends 'blog/base.html' %}
+{# 추가(Phase 5): 웹 설정 (Figma Settings, 데스크톱). 값은 UserSettings에 저장되어 Android 앱·Edge와 공유된다
+   Figma와 다른 점: 녹화 해상도·화질 선택 제거(Edge 고정), 프로필 수정·개인정보 처리방침·영상 전체 삭제 버튼 제거(동작 없음),
+   저장 공간·Edge 연결은 실제 값 #}
+{% block title %}설정 · StudyLens{% endblock %}
+{% block content %}
+    <header class="page-head">
+        <div><h1>설정</h1><p class="muted">측정 기준과 영상 저장 방식을 관리하세요</p></div>
+    </header>
+
+    <div class="settings-grid">
+        <form method="POST" class="panel settings-form">
+            {% csrf_token %}
+            <h2>공부 목표 및 감지 기준</h2>
+            <p class="muted">감지 기준은 다음 공부부터 적용돼요 (Android 앱 설정과 같은 값)</p>
+            {% if saved %}<div class="form-success">✓ 저장했어요</div>{% endif %}
+            {% if form.errors %}<div class="form-errors">{% for f in form %}{% for e in f.errors %}{{ f.label }}: {{ e }} {% endfor %}{% endfor %}</div>{% endif %}
+            <label class="setting-row" for="{{ form.daily_goal_min.id_for_label }}">
+                <span><b>일일 공부 목표</b><small>홈과 통계에서 목표 달성률을 확인합니다</small></span>
+                {{ form.daily_goal_min }}
+            </label>
+            <label class="setting-row" for="{{ form.phone_threshold_sec.id_for_label }}">
+                <span><b>휴대폰 연속 감지 기준</b><small>이 시간 이상 이어지면 휴대폰 사용으로 보고 순공부에서 제외합니다</small></span>
+                {{ form.phone_threshold_sec }}
+            </label>
+            <label class="setting-row" for="{{ form.away_threshold_sec.id_for_label }}">
+                <span><b>자리 비움 판단 기준</b><small>사람이 이 시간 이상 보이지 않으면 자리 비움으로 봅니다</small></span>
+                {{ form.away_threshold_sec }}
+            </label>
+            <label class="setting-row" for="{{ form.phone_alert.id_for_label }}">
+                <span><b>휴대폰 감지 알림</b><small>앱 측정 화면에서 휴대폰이 감지되면 진동과 안내를 보여줍니다</small></span>
+                <span class="switch">{{ form.phone_alert }}<i></i></span>
+            </label>
+            <div class="form-actions"><button type="submit" class="btn btn-primary">저장</button></div>
+        </form>
+
+        <div class="settings-side">
+            <section class="panel">
+                <h2>영상 녹화</h2>
+                <div class="setting-row static">
+                    <span><b>녹화 형식</b><small>공부를 시작한 때부터 종료까지 전체를 녹화합니다 (Edge 고정)</small></span>
+                    <em>640×360 · 10fps · H.264</em>
+                </div>
+            </section>
+            <section class="panel">
+                <h2>연결 정보</h2>
+                <div class="device-row">
+                    <span class="soft-icon">{% include 'blog/_icon.html' with name='wifi' %}</span>
+                    <span><b>Edge 시스템</b><small>{% if edge_last_seen %}마지막 연결 {{ edge_last_seen|timesince }} 전{% else %}아직 연결된 적 없음{% endif %}</small></span>
+                    <em class="{% if edge_online %}ok{% else %}warn{% endif %}">● {% if edge_online %}연결됨{% else %}연결 안 됨{% endif %}</em>
+                </div>
+                <p class="muted small">서버 {{ request.scheme }}://{{ request.get_host }}</p>
+                <a class="btn btn-outline btn-block" href="{% url 'settings_page' %}">연결 다시 확인</a>
+            </section>
+            <section class="panel">
+                <h2>저장 공간</h2>
+                <strong class="panel-value">{{ storage.used_mb|floatformat:1 }} MB <span class="muted">/ {{ storage.limit_mb|floatformat:0 }} MB</span></strong>
+                <div class="meter"><i style="width: {{ storage.pct|floatformat:2 }}%"></i></div>
+                <p class="muted small">녹화 영상 {{ storage.count }}개가 저장되어 있어요. 상한을 넘으면 오래된 영상부터 정리돼요(기록·썸네일은 유지).</p>
+            </section>
+        </div>
+    </div>
+{% endblock %}

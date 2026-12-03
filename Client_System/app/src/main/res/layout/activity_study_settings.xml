@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 추가(Phase 5): 설정 (Figma Settings, 모바일). 값은 /api_root/settings/ 에 실제 저장
+     Figma와 다른 점: 녹화 해상도·화질 선택 제거(Edge 고정 640×360·10fps·400kbps), 프로필 수정·개인정보 처리방침·
+     영상 전체 삭제 버튼 제거(동작 없음), 저장 공간·Edge 연결은 서버 실제 값 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/sl_canvas"
+    android:fitsSystemWindows="true"
+    android:orientation="vertical">
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="설정" android:textColor="@color/sl_ink" android:textSize="21sp" android:textStyle="bold" />
+            <TextView style="@style/StudyLens.PanelHint" android:text="측정 기준과 영상 저장 방식을 관리하세요" android:textSize="12sp" />
+
+            <!-- 프로필 -->
+            <LinearLayout style="@style/StudyLens.SettingSection">
+                <TextView style="@style/StudyLens.PanelTitle" android:text="프로필" />
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:gravity="center_vertical" android:orientation="horizontal">
+                    <TextView android:id="@+id/textAvatar" android:layout_width="48dp" android:layout_height="48dp" android:background="@drawable/sl_pill" android:backgroundTint="#FFDCE8FF" android:gravity="center" android:textColor="#FF2454BD" android:textSize="17sp" android:textStyle="bold" />
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:layout_weight="1" android:orientation="vertical">
+                        <TextView android:id="@+id/textUsername" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="@color/sl_ink" android:textSize="15sp" android:textStyle="bold" />
+                        <TextView style="@style/StudyLens.PanelHint" android:text="StudyLens 계정" />
+                    </LinearLayout>
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- 공부 목표 및 감지 기준 -->
+            <LinearLayout style="@style/StudyLens.SettingSection">
+                <TextView style="@style/StudyLens.PanelTitle" android:text="공부 목표 및 감지 기준" />
+                <TextView style="@style/StudyLens.PanelHint" android:text="바꾸면 바로 저장되고, 감지 기준은 다음 공부부터 적용돼요" />
+
+                <LinearLayout style="@style/StudyLens.SettingRow">
+                    <LinearLayout style="@style/StudyLens.SettingText">
+                        <TextView style="@style/StudyLens.SettingLabel" android:text="일일 공부 목표" />
+                        <TextView style="@style/StudyLens.SettingDesc" android:text="홈과 통계에서 목표 달성률을 확인합니다" />
+                    </LinearLayout>
+                    <Spinner android:id="@+id/spinnerGoal" style="@style/StudyLens.SettingSpinner" />
+                </LinearLayout>
+
+                <LinearLayout style="@style/StudyLens.SettingRow">
+                    <LinearLayout style="@style/StudyLens.SettingText">
+                        <TextView style="@style/StudyLens.SettingLabel" android:text="휴대폰 연속 감지 기준" />
+                        <TextView style="@style/StudyLens.SettingDesc" android:text="이 시간 이상 이어지면 휴대폰 사용으로 보고 순공부에서 제외합니다" />
+                    </LinearLayout>
+                    <Spinner android:id="@+id/spinnerPhone" style="@style/StudyLens.SettingSpinner" />
+                </LinearLayout>
+
+                <LinearLayout style="@style/StudyLens.SettingRow">
+                    <LinearLayout style="@style/StudyLens.SettingText">
+                        <TextView style="@style/StudyLens.SettingLabel" android:text="자리 비움 판단 기준" />
+                        <TextView style="@style/StudyLens.SettingDesc" android:text="사람이 이 시간 이상 보이지 않으면 자리 비움으로 봅니다" />
+                    </LinearLayout>
+                    <Spinner android:id="@+id/spinnerAway" style="@style/StudyLens.SettingSpinner" />
+                </LinearLayout>
+
+                <LinearLayout style="@style/StudyLens.SettingRow">
+                    <LinearLayout style="@style/StudyLens.SettingText">
+                        <TextView style="@style/StudyLens.SettingLabel" android:text="휴대폰 감지 알림" />
+                        <TextView style="@style/StudyLens.SettingDesc" android:text="측정 화면에서 휴대폰이 감지되면 진동과 안내를 보여줍니다" />
+                    </LinearLayout>
+                    <androidx.appcompat.widget.SwitchCompat android:id="@+id/switchAlert" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+                </LinearLayout>
+
+                <TextView android:id="@+id/textSaved" style="@style/StudyLens.PanelHint" android:layout_marginTop="10dp" android:visibility="gone" />
+            </LinearLayout>
+
+            <!-- 영상 녹화 (고정 설정) -->
+            <LinearLayout style="@style/StudyLens.SettingSection">
+                <TextView style="@style/StudyLens.PanelTitle" android:text="영상 녹화" />
+                <LinearLayout style="@style/StudyLens.SettingRow">
+                    <LinearLayout style="@style/StudyLens.SettingText">
+                        <TextView style="@style/StudyLens.SettingLabel" android:text="녹화 형식" />
+                        <TextView style="@style/StudyLens.SettingDesc" android:text="공부를 시작한 때부터 종료까지 전체를 녹화합니다 (Edge 고정)" />
+                    </LinearLayout>
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:gravity="end" android:text="640×360\n10fps · H.264" android:textColor="@color/sl_ink" android:textSize="12sp" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- 연결 정보 -->
+            <LinearLayout style="@style/StudyLens.SettingSection">
+                <TextView style="@style/StudyLens.PanelTitle" android:text="연결 정보" />
+                <LinearLayout style="@style/StudyLens.DeviceRow">
+                    <ImageView style="@style/StudyLens.DeviceIcon" android:src="@drawable/sl_ic_wifi" />
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="10dp" android:layout_weight="1" android:orientation="vertical">
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Edge 시스템" android:textColor="@color/sl_ink" android:textSize="13sp" android:textStyle="bold" />
+                        <TextView android:id="@+id/textEdgeDetail" style="@style/StudyLens.PanelHint" />
+                    </LinearLayout>
+                    <TextView android:id="@+id/textEdgeStatus" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="12sp" android:textStyle="bold" />
+                </LinearLayout>
+                <TextView android:id="@+id/textServer" style="@style/StudyLens.PanelHint" android:layout_marginTop="10dp" />
+                <TextView android:id="@+id/btnRecheck" android:layout_width="match_parent" android:layout_height="42dp" android:layout_marginTop="12dp" android:background="@drawable/sl_card" android:gravity="center" android:text="연결 다시 확인" android:textColor="@color/sl_ink" android:textSize="13sp" android:textStyle="bold" />
+            </LinearLayout>
+
+            <!-- 저장 공간 -->
+            <LinearLayout style="@style/StudyLens.SettingSection">
+                <TextView style="@style/StudyLens.PanelTitle" android:text="저장 공간" />
+                <TextView android:id="@+id/textStorage" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:textColor="@color/sl_ink" android:textSize="20sp" android:textStyle="bold" />
+                <ProgressBar android:id="@+id/progressStorage" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="6dp" android:layout_marginTop="10dp" android:max="1000" android:progressTint="@color/sl_blue" />
+                <TextView android:id="@+id/textStorageHint" style="@style/StudyLens.PanelHint" android:layout_marginTop="8dp" />
+            </LinearLayout>
+
+            <!-- 공통 기능·계정 -->
+            <LinearLayout style="@style/StudyLens.SettingSection">
+                <TextView style="@style/StudyLens.PanelTitle" android:text="기타" />
+                <TextView android:id="@+id/btnImageList" style="@style/StudyLens.SettingLink" android:text="이미지 목록 (Image Blog)  ›" />
+                <TextView android:id="@+id/btnLogout" style="@style/StudyLens.SettingLink" android:text="로그아웃" android:textColor="@color/sl_red" />
+            </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
+
+    <include layout="@layout/include_bottom_nav" />
+</LinearLayout>

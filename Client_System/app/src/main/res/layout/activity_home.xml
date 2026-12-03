@@ -1,0 +1,344 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 추가(Phase 5): 홈 (Figma Home, 모바일). 모든 숫자는 서버 통계·세션 API의 실제 값
+     Figma와 다른 점: 고정 예시 값·사용자 이름·IP·"HD Camera 720p" 대신 실제 값, 측정 중이면 시작 버튼이 "측정 화면 보기"로 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/sl_canvas"
+    android:fitsSystemWindows="true"
+    android:orientation="vertical">
+
+        <ScrollView
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="16dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:id="@+id/textGreeting"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:textColor="@color/sl_ink"
+                            android:textSize="18sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/textToday"
+                            style="@style/StudyLens.PanelHint"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/textAvatar"
+                        android:layout_width="38dp"
+                        android:layout_height="38dp"
+                        android:background="@drawable/sl_pill"
+                        android:backgroundTint="#FFDCE8FF"
+                        android:gravity="center"
+                        android:textColor="#FF2454BD"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <!-- 히어로 카드 -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="18dp"
+                    android:background="@drawable/sl_hero"
+                    android:orientation="vertical"
+                    android:padding="22dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:letterSpacing="0.15"
+                        android:text="TODAY'S FOCUS"
+                        android:textColor="#FF82A6FF"
+                        android:textSize="10sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:text="오늘의 순공부 시간"
+                        android:textColor="#FFAEB9CB"
+                        android:textSize="13sp" />
+
+                    <TextView
+                        android:id="@+id/textTodayStudy"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="-"
+                        android:textColor="#FFFFFFFF"
+                        android:textSize="34sp"
+                        android:textStyle="bold" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="16dp"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/textGoal"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:textColor="#FFACB8CA"
+                            android:textSize="11sp" />
+
+                        <TextView
+                            android:id="@+id/textGoalRate"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:textColor="#FFFFFFFF"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <ProgressBar
+                        android:id="@+id/progressGoal"
+                        style="?android:attr/progressBarStyleHorizontal"
+                        android:layout_width="match_parent"
+                        android:layout_height="6dp"
+                        android:layout_marginTop="8dp"
+                        android:max="1000"
+                        android:progressBackgroundTint="#FF27344B"
+                        android:progressTint="#FF6E96F4" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="18dp"
+                        android:background="@drawable/sl_hero_metric"
+                        android:orientation="vertical"
+                        android:padding="12dp">
+
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="전체 공부 시간" android:textColor="#FF9FACBF" android:textSize="11sp" />
+                        <TextView android:id="@+id/textTodayTotal" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:textColor="#FFFFFFFF" android:textSize="17sp" android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:orientation="horizontal">
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginEnd="5dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/sl_hero_metric"
+                            android:orientation="vertical"
+                            android:padding="12dp">
+
+                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:drawableStart="@drawable/sl_ic_phone" android:drawablePadding="4dp" android:drawableTint="#FFE9852D" android:gravity="center_vertical" android:text="휴대폰 감지" android:textColor="#FF9FACBF" android:textSize="11sp" />
+                            <TextView android:id="@+id/textTodayPhone" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:textColor="#FFFFFFFF" android:textSize="16sp" android:textStyle="bold" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="5dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/sl_hero_metric"
+                            android:orientation="vertical"
+                            android:padding="12dp">
+
+                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:drawableStart="@drawable/sl_ic_user" android:drawablePadding="4dp" android:drawableTint="#FFAEB8C8" android:gravity="center_vertical" android:text="자리 비움" android:textColor="#FF9FACBF" android:textSize="11sp" />
+                            <TextView android:id="@+id/textTodayAway" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:textColor="#FFFFFFFF" android:textSize="16sp" android:textStyle="bold" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/btnStart"
+                        android:layout_width="match_parent"
+                        android:layout_height="62dp"
+                        android:layout_marginTop="18dp"
+                        android:background="@drawable/sl_pill"
+                        android:backgroundTint="@color/sl_blue"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingStart="16dp"
+                        android:paddingEnd="16dp">
+
+                        <ImageView
+                            android:layout_width="34dp"
+                            android:layout_height="34dp"
+                            android:background="@drawable/sl_pill"
+                            android:backgroundTint="#2EFFFFFF"
+                            android:importantForAccessibility="no"
+                            android:padding="7dp"
+                            android:src="@drawable/sl_ic_play"
+                            android:tint="#FFFFFFFF" />
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="12dp"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView android:id="@+id/textStartTitle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="공부 시작" android:textColor="#FFFFFFFF" android:textSize="15sp" android:textStyle="bold" />
+                            <TextView android:id="@+id/textStartHint" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:textColor="#FFDBE7FF" android:textSize="11sp" />
+                        </LinearLayout>
+
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="→" android:textColor="#FFFFFFFF" android:textSize="18sp" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- 이번 주 공부 흐름 -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:background="@drawable/sl_card"
+                    android:orientation="vertical"
+                    android:padding="18dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal">
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView style="@style/StudyLens.PanelTitle" android:text="이번 주 공부 흐름" />
+                            <TextView android:id="@+id/textWeekChange" style="@style/StudyLens.PanelHint" />
+                        </LinearLayout>
+
+                        <TextView
+                            android:id="@+id/btnWeekStats"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:padding="4dp"
+                            android:text="통계 보기 ›"
+                            android:textColor="@color/sl_blue"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:text="주간 누적" android:textColor="@color/sl_muted" android:textSize="11sp" />
+                    <TextView android:id="@+id/textWeekTotal" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:textColor="@color/sl_ink" android:textSize="20sp" android:textStyle="bold" />
+
+                    <view
+                        android:id="@+id/chartWeek"
+                        class="com.example.photoviewer.study.StatsCharts$BarView"
+                        android:layout_width="match_parent"
+                        android:layout_height="110dp"
+                        android:layout_marginTop="10dp" />
+                </LinearLayout>
+
+                <!-- 시스템 상태 -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:background="@drawable/sl_card"
+                    android:orientation="vertical"
+                    android:padding="18dp">
+
+                    <TextView style="@style/StudyLens.PanelTitle" android:text="시스템 상태" />
+                    <TextView style="@style/StudyLens.PanelHint" android:text="측정 전 연결을 확인해 주세요" />
+
+                    <LinearLayout style="@style/StudyLens.DeviceRow">
+                        <ImageView style="@style/StudyLens.DeviceIcon" android:src="@drawable/sl_ic_wifi" />
+                        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="10dp" android:layout_weight="1" android:orientation="vertical">
+                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Edge 시스템" android:textColor="@color/sl_ink" android:textSize="13sp" android:textStyle="bold" />
+                            <TextView android:id="@+id/textEdgeDetail" style="@style/StudyLens.PanelHint" />
+                        </LinearLayout>
+                        <TextView android:id="@+id/textEdgeStatus" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="12sp" android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <LinearLayout style="@style/StudyLens.DeviceRow">
+                        <ImageView style="@style/StudyLens.DeviceIcon" android:src="@drawable/sl_ic_camera" />
+                        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="10dp" android:layout_weight="1" android:orientation="vertical">
+                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="노트북 웹캠" android:textColor="@color/sl_ink" android:textSize="13sp" android:textStyle="bold" />
+                            <TextView style="@style/StudyLens.PanelHint" android:text="카메라는 Edge만 사용해요" />
+                        </LinearLayout>
+                        <TextView android:id="@+id/textCameraStatus" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="12sp" android:textStyle="bold" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- 최근 공부 기록 -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="24dp"
+                    android:orientation="horizontal">
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView style="@style/StudyLens.PanelTitle" android:text="최근 공부 기록" />
+                        <TextView style="@style/StudyLens.PanelHint" android:text="최근 측정한 세션을 빠르게 확인하세요" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/btnAllRecords"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:padding="4dp"
+                        android:text="전체 보기 ›"
+                        android:textColor="@color/sl_blue"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <HorizontalScrollView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:scrollbars="none">
+
+                    <LinearLayout
+                        android:id="@+id/layoutRecent"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal" />
+                </HorizontalScrollView>
+
+                <TextView
+                    android:id="@+id/textNoRecent"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:background="@drawable/sl_card"
+                    android:gravity="center"
+                    android:padding="20dp"
+                    android:text="아직 공부 기록이 없어요. 공부를 시작해 보세요."
+                    android:textColor="@color/sl_muted"
+                    android:textSize="12sp"
+                    android:visibility="gone" />
+            </LinearLayout>
+        </ScrollView>
+
+    <include layout="@layout/include_bottom_nav" />
+</LinearLayout>

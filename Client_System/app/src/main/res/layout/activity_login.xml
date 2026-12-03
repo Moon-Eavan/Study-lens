@@ -1,10 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 추가(Phase 1, 2-1): 로그인 화면. 기존 Photo Blog 스타일 재사용, Figma 디자인은 Phase 5에서 적용 -->
+<!-- 추가(Phase 1, 2-1) / 수정(Phase 5): 로그인 화면 (Figma Login, 모바일).
+     Figma와 다른 점: 동작이 없는 "로그인 상태 유지"·"비밀번호 찾기"·회원가입 링크 제거
+     (토큰은 로그아웃 전까지 유지, 계정은 관리자가 발급). 입력칸 id는 Phase 1과 같다 -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/pb_surface"
+    android:background="@color/sl_canvas"
     android:fillViewport="true"
     android:fitsSystemWindows="true">
 
@@ -13,80 +15,144 @@
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
         android:orientation="vertical"
-        android:padding="@dimen/space_xl">
+        android:padding="24dp">
 
-        <TextView
+        <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="@string/login_title"
-            android:textColor="@color/pb_text"
-            android:textSize="@dimen/text_app_title"
-            android:textStyle="bold" />
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:text="@string/login_subtitle"
-            android:textColor="@color/pb_muted"
-            android:textSize="@dimen/text_caption" />
+            <ImageView
+                android:layout_width="30dp"
+                android:layout_height="30dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/sl_logo_mark" />
 
-        <TextView
-            style="@style/PhotoBlog.FieldLabel"
-            android:layout_marginTop="@dimen/space_xl"
-            android:text="@string/login_username" />
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="9dp"
+                android:text="StudyLens"
+                android:textColor="@color/sl_ink"
+                android:textSize="19sp"
+                android:textStyle="bold" />
+        </LinearLayout>
 
-        <com.google.android.material.textfield.TextInputLayout
-            style="@style/PhotoBlog.TextInput"
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            app:hintEnabled="false">
+            android:layout_marginTop="28dp"
+            android:background="@drawable/sl_card"
+            android:orientation="vertical"
+            android:padding="22dp">
 
-            <com.google.android.material.textfield.TextInputEditText
-                android:id="@+id/editUsername"
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="다시 오신 것을 환영해요"
+                android:textColor="@color/sl_ink"
+                android:textSize="22sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:text="@string/login_subtitle"
+                android:textColor="@color/sl_muted"
+                android:textSize="13sp" />
+
+            <!-- 오류 상자 (Figma .login-error) -->
+            <TextView
+                android:id="@+id/textLoginError"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:autofillHints="username"
-                android:inputType="text"
-                android:maxLines="1" />
-        </com.google.android.material.textfield.TextInputLayout>
+                android:layout_marginTop="16dp"
+                android:background="@drawable/sl_pill"
+                android:backgroundTint="#FFFDECEC"
+                android:paddingStart="12dp"
+                android:paddingTop="10dp"
+                android:paddingEnd="12dp"
+                android:paddingBottom="10dp"
+                android:textColor="@color/sl_red"
+                android:textSize="12sp"
+                android:visibility="gone" />
 
-        <TextView
-            style="@style/PhotoBlog.FieldLabel"
-            android:layout_marginTop="@dimen/space_md"
-            android:text="@string/login_password" />
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="18dp"
+                android:text="@string/login_username"
+                android:textColor="@color/sl_ink"
+                android:textSize="12sp"
+                android:textStyle="bold" />
 
-        <com.google.android.material.textfield.TextInputLayout
-            style="@style/PhotoBlog.TextInput"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            app:endIconMode="password_toggle"
-            app:hintEnabled="false">
-
-            <com.google.android.material.textfield.TextInputEditText
-                android:id="@+id/editPassword"
+            <com.google.android.material.textfield.TextInputLayout
+                style="@style/StudyLens.LoginInput"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:autofillHints="password"
-                android:inputType="textPassword"
-                android:maxLines="1" />
-        </com.google.android.material.textfield.TextInputLayout>
+                android:layout_marginTop="6dp"
+                app:hintEnabled="false">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/editUsername"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:autofillHints="username"
+                    android:hint="아이디를 입력하세요"
+                    android:inputType="text"
+                    android:maxLines="1"
+                    android:textSize="14sp" />
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:text="@string/login_password"
+                android:textColor="@color/sl_ink"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <com.google.android.material.textfield.TextInputLayout
+                style="@style/StudyLens.LoginInput"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                app:endIconMode="password_toggle"
+                app:hintEnabled="false">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/editPassword"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:autofillHints="password"
+                    android:hint="비밀번호를 입력하세요"
+                    android:inputType="textPassword"
+                    android:maxLines="1"
+                    android:textSize="14sp" />
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnLogin"
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:layout_marginTop="22dp"
+                android:backgroundTint="@color/sl_blue"
+                android:text="@string/login_button"
+                android:textSize="15sp"
+                android:textStyle="bold"
+                app:cornerRadius="9dp" />
+        </LinearLayout>
 
         <TextView
-            android:id="@+id/textLoginError"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_md"
-            android:textColor="@color/pb_error"
-            android:textSize="@dimen/text_caption"
-            android:visibility="gone" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnLogin"
-            style="@style/PhotoBlog.Button.Filled"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_xl"
-            android:text="@string/login_button" />
+            android:layout_marginTop="16dp"
+            android:gravity="center"
+            android:text="카메라는 Edge 컴퓨터에서만 켜지고, 이 앱은 측정 결과와 기록만 보여줘요."
+            android:textColor="@color/sl_muted"
+            android:textSize="11sp" />
     </LinearLayout>
 </ScrollView>

@@ -19,9 +19,9 @@ PPT 4쪽(요구조건)·8쪽(조건대비표)·12쪽(자유 기능 총괄표)의
 | 2-3 | 게시를 위한 HTTP REST API 제공 | 구현됨 (Phase 1: 토큰 인증·본인 글만) | X | O | `blog/views.py` · `BlogImages` 20 (`get_queryset` 25, `perform_create` 29), `blog/urls.py` 7 | — | T1-01, T1-02 | 계획 | |
 | 2-4 | Image 목록, 획득을 위한 HTTP REST API 제공 (신규) | 구현됨 (Phase 1, F2 영상 썸네일도 이 API로 제공) | X | X (신규) | `blog/views.py` · `ImageViewSet` 37 (`get_queryset` 47, `file` 55), `blog/serializers.py` · `ImageSerializer` 20, `blog/urls.py` 8 — `GET /api_root/images/`, `/images/<id>/`, `/images/<id>/file/` | F2 썸네일도 이 API로 제공 | T1-01, T1-04 | 계획 | |
 | 2-5 | 자유 기능 | — | — | — | — | F1, F2, F3 | | | |
-| 3-1 | Image list view 기능 | 구현됨 (공통평가 01 RecyclerView, Phase 1에서 이미지 API로 데이터 교체) | X | O (공통평가 01) | `Client_System/app/src/main/java/com/example/photoviewer/MainActivity.java` `FetchPostsTask`, `ImageAdapter.java` `onBindViewHolder` 45 | Phase 5에서 공부 기록 목록 UI로 이식 | T1-05 | 계획 | |
+| 3-1 | Image list view 기능 | 구현됨 (공통평가 01 RecyclerView, Phase 1에서 이미지 API로 데이터 교체) | X | O (공통평가 01) | `Client_System/app/src/main/java/com/example/photoviewer/MainActivity.java` `FetchPostsTask`, `ImageAdapter.java` `onBindViewHolder` 45 | Phase 5: 화면은 유지하고 설정 > "이미지 목록"으로 진입(첫 화면은 StudyLens 홈). 공부 기록 목록(`RecordsActivity`)도 같은 이미지 API 썸네일 사용 | T1-05 | 계획 | |
 | 3-2 | Image 목록, 획득을 위한 HTTP REST API 사용 (신규) | 구현됨 (Phase 1) | X | 일부 (기존 HttpURLConnection 코드) | `MainActivity.java` `startSync` 432(목록 API), 460(토큰), 511–515(획득 API), `DetailActivity.java` 122, `AuthStore.java`, `LoginActivity.java` `LoginTask` 75 | — | T1-05 | 계획 | |
-| 3-3 | 공통+추가 기능 사용자 시나리오 및 UI (신규) | 미구현 | — | X | — | Figma 기반 로그인·홈·측정·기록·통계·설정 | 계획 | 계획 | |
+| 3-3 | 공통+추가 기능 사용자 시나리오 및 UI (신규) | 구현됨 (Phase 5, PA 확인 전) | X | X (Figma Make는 참고용 React 코드 → Java/XML·Django 템플릿으로 새로 작성) | Android `study/HomeActivity.java`, `BottomNav.java`, `StudySettingsActivity.java`, `LoginActivity.java`, `res/layout/activity_home.xml`·`include_bottom_nav.xml`·`activity_study_settings.xml`·`activity_login.xml` / 웹 `blog/views.py` `home` 533·`settings_page` 557, `templates/blog/base.html`(사이드바)·`home.html`·`settings.html`·`registration/login.html` | 로그인 → 홈 → 공부 시작 → 측정 → 결과 → 기록·영상 → 통계 → 설정. Figma의 동작 없는 버튼·예시 값 제거(DEV-08) | T5-01~05 | 계획 | |
 | 3-4 | 자유 기능 | — | — | — | — | F1, F2, F3 | | | |
 
 ### 확인되지 않은 사항

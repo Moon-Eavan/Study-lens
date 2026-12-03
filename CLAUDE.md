@@ -29,7 +29,7 @@
 5. 테스트 데이터 제목에 `3591`을 넣는다. 본인 웹캠 입력으로 검증한다(`bus.jpg`만으로 검증 금지).
 6. 실행하지 않은 테스트는 NOT TESTED. 예상값을 측정값으로 쓰지 않는다. Claude의 자동 검증과 사용자 직접 검증을 구분하고, 사용자가 실제로 한 수정만 "직접 수정"으로 적는다.
 7. 오류가 나면 고치기 전에 화면을 캡처하고 `troubleshooting.md`에 기록한다(PPT 18쪽).
-8. 커밋·push·배포는 사용자 확인 후. 이력 재작성·force push 금지. 커밋 메시지는 영어, 문서는 한국어.
+8. 커밋·push·배포는 사용자 확인 후. 이력 재작성·force push 금지. 커밋 메시지는 한국어 + 접두어(`feat:`/`fix:`/`docs:`) — 2026-12-04 사용자 요청으로 영어에서 변경. 문서도 한국어.
 9. 작업 단위마다 `implementation-plan.md`, `development-log.md`(실제 diff 기준, 함수·줄 번호), 해당되는 `test-results`·`ai-usage-log`·`troubleshooting`·`evidence-checklist`·`requirements`·`architecture`·`README.md`를 갱신하고, 종료 보고에 갱신한 문서를 적는다.
 10. Figma Make(React) 코드는 참고용이다. Android는 Java/XML, 웹은 Django Templates/CSS/JS로 구현하고 프레임워크·라이브러리를 늘리지 않는다. 브라우저·에뮬레이터가 웹캠을 직접 열지 않는다(카메라는 Edge만).
 

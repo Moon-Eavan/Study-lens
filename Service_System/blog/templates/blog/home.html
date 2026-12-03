@@ -1,0 +1,90 @@
+{% extends 'blog/base.html' %}
+{% load studylens_extras %}
+{# 추가(Phase 5): 웹 홈 (Figma Dashboard, 데스크톱). 값은 모두 실제 측정값 (stats.build_stats·UserSettings·StudySession)
+   Figma와 다른 점: 예시 숫자·"공부 시작" 버튼 제거 — 웹은 카메라를 열지 않으므로 공부 시작은 Android 앱에서 한다 #}
+{% block title %}홈 · StudyLens{% endblock %}
+{% block content %}
+    <header class="page-head">
+        <div>
+            <h1>{{ greeting }}, {{ user.username }}님</h1>
+            <p class="muted">{{ today_label }}</p>
+        </div>
+        <a class="btn btn-outline" href="{% url 'stats_page' %}">통계 보기</a>
+    </header>
+
+    <div class="dash-grid">
+        <section class="focus-hero">
+            <p class="eyebrow">TODAY'S FOCUS</p>
+            <small>오늘의 순공부 시간</small>
+            <strong class="hero-value">{{ today.totals.study_sec|duration }}</strong>
+            <div class="goal-row"><span>일일 목표 {{ today.goal.daily_goal_min|duration_min }}</span><b>{{ today.goal.today_rate }}%</b></div>
+            <div class="meter dark"><i style="width: {{ today.goal.today_rate }}%"></i></div>
+            <div class="hero-metrics">
+                <div><small>전체 공부 시간</small><b>{{ today.totals.total_sec|duration }}</b></div>
+                <div><small>{% include 'blog/_icon.html' with name='phone' %}휴대폰 감지</small><b>{{ today.totals.phone_sec|duration }}</b><em>{{ today.totals.phone_count }}회</em></div>
+                <div><small>{% include 'blog/_icon.html' with name='user' %}자리 비움</small><b>{{ today.totals.away_sec|duration }}</b><em>{{ today.totals.away_count }}회</em></div>
+                <div><small>순공부 비율</small><b>{{ today.totals.study_ratio }}%</b><em>{{ today.totals.session_count }}회 공부</em></div>
+            </div>
+            {% if active %}
+                <a class="hero-action" href="{% url 'record_detail' pk=active.pk %}">
+                    <span class="play">{% include 'blog/_icon.html' with name='play' %}</span>
+                    <span><b>측정 중 · {{ active.title }}</b><small>{% if active.status == 'READY' %}Edge가 측정을 시작하기를 기다리고 있어요{% else %}{{ active.subject }} · 순공부 {{ active.study_sec|duration }}{% endif %}</small></span>
+                </a>
+            {% else %}
+                <div class="hero-action static">
+                    <span class="play">{% include 'blog/_icon.html' with name='play' %}</span>
+                    <span><b>공부 시작은 Android 앱에서</b><small>앱에서 과목과 제목을 정하면 Edge 웹캠이 측정과 녹화를 시작해요</small></span>
+                </div>
+            {% endif %}
+        </section>
+
+        <section class="panel">
+            <div class="panel-head">
+                <div><h2>이번 주 공부 흐름</h2>
+                    <p class="muted">{% if week.previous.study_sec %}지난주보다 순공부 시간이 {{ week.previous.change_pct|abs_num }}% {% if week.previous.change_sec >= 0 %}늘었어요{% else %}줄었어요{% endif %}{% else %}지난주 기록이 없어요{% endif %}</p></div>
+                <a class="link" href="{% url 'stats_page' %}">통계 보기 ›</a>
+            </div>
+            <small class="muted">주간 누적</small>
+            <strong class="panel-value">{{ week.totals.study_sec|duration }}</strong>
+            <div class="week-bars">
+                {% for d in week_bars %}
+                    <div class="{% if d.future %}future{% endif %}" title="{{ d.date }} 순공부 {{ d.study_sec|duration }}"><span style="height: {{ d.pct|floatformat:2 }}%"></span><small>{{ d.label }}</small></div>
+                {% endfor %}
+            </div>
+        </section>
+
+        <section class="panel">
+            <div class="panel-head"><div><h2>시스템 상태</h2><p class="muted">측정 전 연결을 확인해 주세요</p></div></div>
+            <div class="device-row">
+                <span class="soft-icon">{% include 'blog/_icon.html' with name='wifi' %}</span>
+                <span><b>Edge 시스템</b><small>{% if edge_online %}노트북에서 YOLO 측정 프로그램이 실행 중이에요{% elif edge_last_seen %}마지막 연결 {{ edge_last_seen|timesince }} 전{% else %}노트북에서 detect.py를 실행해 주세요{% endif %}</small></span>
+                <em class="{% if edge_online %}ok{% else %}warn{% endif %}">● {% if edge_online %}연결됨{% else %}연결 안 됨{% endif %}</em>
+            </div>
+            <div class="device-row">
+                <span class="soft-icon">{% include 'blog/_icon.html' with name='camera' %}</span>
+                <span><b>노트북 웹캠</b><small>카메라는 Edge만 사용해요</small></span>
+                <em class="{% if edge_online and camera_ok %}ok{% elif edge_online %}warn{% else %}muted{% endif %}">{% if not edge_online %}확인 불가{% elif camera_ok %}● 정상{% else %}● 영상 없음{% endif %}</em>
+            </div>
+        </section>
+    </div>
+
+    <section class="recent">
+        <div class="panel-head">
+            <div><h2>최근 공부 기록</h2><p class="muted">최근 측정한 세션을 빠르게 확인하세요</p></div>
+            <a class="link" href="{% url 'record_list' %}">전체 보기 ›</a>
+        </div>
+        <div class="recent-grid">
+            {% for s in recent %}
+                <a class="recent-card" href="{% url 'record_detail' pk=s.pk %}">
+                    <span class="record-thumb">{% if s.post and s.post.image %}<img src="{{ s.post.image.url }}" alt="공부 녹화 영상 썸네일">{% endif %}<em>{{ s.total_sec|clock }}</em></span>
+                    <span class="subject-chip">{{ s.subject }}</span>
+                    <strong>{{ s.title }}</strong>
+                    <small class="muted">{{ s.started_at|date:"n월 j일 H:i" }}{% if s.ended_at %}–{{ s.ended_at|date:"H:i" }}{% endif %}</small>
+                    <span class="recent-metric"><small>순공부 시간</small><b>{{ s.study_sec|duration }}</b><em>{{ s.study_ratio }}%</em></span>
+                </a>
+            {% empty %}
+                <div class="empty-state">아직 공부 기록이 없어요. Android 앱에서 공부를 시작해 보세요.</div>
+            {% endfor %}
+        </div>
+    </section>
+{% endblock %}
