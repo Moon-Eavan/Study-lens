@@ -19,6 +19,8 @@ urlpatterns = [
     path('records/', views.record_list, name='record_list'),  # 추가(Phase 3, F2)
     path('records/<int:pk>/', views.record_detail, name='record_detail'),  # 추가(Phase 3, F2)
     path('records/<int:pk>/delete/', views.record_delete, name='record_delete'),  # 추가(Phase 3, F2)
+    path('stats/', views.stats_page, name='stats_page'),  # 추가(Phase 4, F3)
+    path('api_root/stats/', views.StatsView.as_view(), name='stats'),  # 추가(Phase 4, F3)
     path('api_root/edge/poll/', views.EdgePollView.as_view(), name='edge_poll'),  # 추가(Phase 2, F1)
     path('api_root/settings/', views.UserSettingsView.as_view(), name='user_settings'),  # 추가(Phase 2, F1)
     path('api_root/', include(router.urls)),

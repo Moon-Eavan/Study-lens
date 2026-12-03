@@ -113,6 +113,20 @@
             app:cornerRadius="9dp"
             app:strokeColor="@color/sl_line" />
 
+        <!-- 추가(Phase 4, F3): 공부 통계 (Phase 5에서 하단 내비게이션으로 옮김) -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnStats"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_marginStart="@dimen/screen_padding"
+            android:layout_marginEnd="@dimen/screen_padding"
+            android:onClick="onClickStats"
+            android:text="공부 통계"
+            android:textColor="@color/sl_ink"
+            app:cornerRadius="9dp"
+            app:strokeColor="@color/sl_line" />
+
         <!-- ID 10 기능 A: YOLO Edge 접속 상태(5초마다 갱신) + 원격 감시 설정 화면 진입 -->
         <LinearLayout
             android:layout_width="match_parent"

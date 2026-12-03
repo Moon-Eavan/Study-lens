@@ -655,3 +655,34 @@ h1, h2, h3, p { margin: 0; }
 .summary-table th { color: var(--muted); font-weight: 500; }
 .record-edit { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
 .record-edit input { flex: 1; min-width: 160px; }
+
+/* 추가(Phase 4, F3): 통계 페이지 (Figma Stats 색 토큰, Phase 5에서 레이아웃 정리) */
+.stats-toolbar { display: flex; justify-content: space-between; align-items: center; margin: 16px 0; flex-wrap: wrap; gap: 10px; }
+.segment { background: #e9edf3; border-radius: 9px; padding: 3px; display: inline-flex; }
+.segment a { padding: 7px 16px; border-radius: 7px; color: #697386; text-decoration: none; font-size: 13px; }
+.segment a.active { background: #fff; color: #172033; font-weight: 700; box-shadow: 0 1px 3px #17203318; }
+.range { display: flex; gap: 10px; align-items: center; font-size: 14px; }
+.range a { text-decoration: none; color: #356ae6; }
+.stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 16px 0; }
+.stat-card { background: #fff; border: 1px solid #e5e9ef; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 6px; }
+.stat-card small, .stat-card span { color: #697386; font-size: 12px; }
+.stat-card b { font-size: 20px; }
+.stat-card .orange { color: #e9852d; } .stat-card .red { color: #dc3d4f; }
+.positive { color: #2d9d68 !important; } .negative { color: #dc3d4f !important; }
+.day-bars { display: flex; gap: 6px; height: 200px; align-items: flex-end; border-bottom: 1px solid #e5e9ef; padding-bottom: 4px; overflow-x: auto; }
+.day-col { flex: 1; min-width: 18px; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; }
+.day-col .stack { width: 70%; height: calc(100% - 18px); display: flex; flex-direction: column; justify-content: flex-end; }
+.day-col .focus { background: #557ddc; border-radius: 3px 3px 0 0; } .day-col .excluded { background: #efae72; }
+.day-col small { font-size: 10px; color: #697386; }
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.subject-bar { display: grid; grid-template-columns: 90px 1fr 140px; gap: 8px; align-items: center; margin: 6px 0; font-size: 13px; }
+.subject-bar div { background: #edf0f4; border-radius: 4px; height: 10px; overflow: hidden; }
+.subject-bar i { display: block; height: 100%; background: #356ae6; }
+.hour-bars { display: flex; gap: 3px; height: 140px; align-items: flex-end; border-bottom: 1px solid #e5e9ef; }
+.hour-bars div { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
+.hour-bars span { width: 70%; background: #557ddc; border-radius: 3px 3px 0 0; min-height: 1px; }
+.hour-bars small { font-size: 9px; color: #697386; }
+.heatmap { display: grid; grid-template-columns: repeat(28, 1fr); gap: 4px; max-width: 720px; }
+.heatmap i { display: block; aspect-ratio: 1; border-radius: 3px; background: #eaf0ec; }
+.heatmap .level-1 { background: #dceee3; } .heatmap .level-2 { background: #b9dec7; } .heatmap .level-3 { background: #71bb90; } .heatmap .level-4 { background: #2d9d68; }
+@media (max-width: 800px) { .stat-grid { grid-template-columns: 1fr 1fr; } .two-col { grid-template-columns: 1fr; } }

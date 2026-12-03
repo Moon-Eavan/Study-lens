@@ -36,9 +36,11 @@ PPT 4쪽(요구조건)·8쪽(조건대비표)·12쪽(자유 기능 총괄표)의
 | --- | --- | --- | --- | --- |
 | F1 | YOLO 기반 순공부 시간 측정 (Phase 2 구현·자동 검증, 웹캠 실측 전) | 일반 타이머는 휴대폰 사용·자리 비움까지 공부 시간으로 센다 | Edge / Service / Client | 5분 시나리오(정답 순공부 180초)에서 기존 시스템은 시간을 계산하지 못하고 게시물 11건만 생성, 2초 휴대폰 노출도 즉시 게시 (BEFORE-01) |
 | F2 | 공부 세션 기반 전체 영상 자동 기록 (Phase 3 구현·자동 검증, 웹캠·PA 실측 전) | 기존 변화 기반 게시로는 공부 1회를 하나의 영상·기록으로 관리할 수 없다 | Edge / Service / Client | 300초 중 클립 64.8초(21.6%)만 남음, 서버 중단 시 5건 모두 유실·재전송 없음, 기존 자체 저장 영상은 305초 실행이 68.8초로 기록됨 (BEFORE-01·03·04) |
-| F3 | 공부 패턴 분석 및 통계 시각화 | 개별 기록만으로는 누적 시간과 습관을 파악할 수 없다 | Service / Client | 게시물에 시간·상태 필드가 없어 통계 불가 (BEFORE-01, B-03) |
+| F3 | 공부 패턴 분석 및 통계 시각화 (Phase 4 구현·자동 검증, PA 확인 전) | 개별 기록만으로는 누적 시간과 습관을 파악할 수 없다 | Service / Client | 게시물에 시간·상태 필드가 없어 통계 불가 (BEFORE-01, B-03) |
 
 F1 새로 작성한 파일: `Edge_System/yolov5/studylens.py`, `test_studylens.py`, `Service_System/blog/study.py`(+`models.py` `StudySession`·`UserSettings`, 세션 API), `Client_System/.../study/` 7개 파일·레이아웃 3개. 수정한 기존 파일: `changedetection.py`, `detect.py`(1줄), `blog/views.py`·`serializers.py`·`urls.py`, `MainActivity.java`.
+
+F3 새로 작성한 파일: `Service_System/blog/stats.py`, `templates/blog/stats.html`, `templatetags/studylens_extras.py`, `Client_System/.../study/StatsActivity.java`·`StatsCharts.java`, 레이아웃 2개. 수정한 기존 파일: `blog/views.py`·`urls.py`·`tests.py`·`base.html`·`style.css`, `MainActivity.java`.
 
 F2 새로 작성한 파일: `Edge_System/yolov5/studyrecorder.py`, `studyupload.py`, `test_studyrecorder.py`, `Service_System/blog/video.py`, 템플릿 `record_list.html`·`record_detail.html`, `Client_System/.../study/RecordsActivity.java`·`RecordDetailActivity.java`·`UploadStatus.java`, 레이아웃 5개. 수정한 기존 파일: `studylens.py`(F1), `blog/models.py`·`views.py`·`serializers.py`·`urls.py`·`signals.py`·`settings.py`, `SessionResultActivity.java`, `MainActivity.java`.
 

@@ -206,4 +206,29 @@
 | TS-05 (Claude 수정) | `blog/models.py` `video_expected`(migration `0006_session_video_expected`), `serializers.py` `EdgeReportSerializer.has_video`·`get_upload_stalled`(영상이 있어야 하는 세션만 지연 판단), `views.py` `_edge_report`(종료 보고의 `has_video` 저장), `studylens.py` `_finish`(`has_video` = 영상 합치기 성공 여부), Android `UploadStatus.of`("영상 없음"), `RecordDetailActivity.renderVideo`, `SessionResultActivity.renderUpload`, 웹 `record_list.html`·`record_detail.html` |
 | 기존 → 변경 | 영상 기능 이전 세션도 "업로드 대기(빨간색)" → "영상 없음(회색)" |
 | 테스트 | 서버 112개 OK (`test_session_without_video_is_not_reported_as_stalled` 추가), Edge 17개 OK, 앱 빌드 성공 |
+| 커밋 | `fd1fd86` (사용자, TS-04·TS-05 함께) |
+
+## DEV-07 — 2026-12-04 · Phase 4 F3 공부 패턴 분석 및 통계 시각화
+
+| 항목 | 내용 |
+| --- | --- |
+| 관련 | F3 (Service, Client) |
+| 기존 동작 | 게시물에 시간 정보가 없어 통계 불가(BEFORE-01, B-03). Figma 통계 화면은 고정 예시 값 |
+| 변경된 동작 | 서버가 DB의 종료 세션 측정값으로 일간·주간·월간 통계를 계산하고, Android 통계 화면과 웹 통계 페이지가 같은 계산 결과를 표시. 기록 수정·삭제·목표 변경이 다음 조회에 바로 반영 |
+
+| 파일 | 위치 | 내용 |
+| --- | --- | --- |
+| `Service_System/blog/stats.py` | 신규 | `period_range` 30(주는 월요일 시작), `previous_anchor` 41, `_sessions` 49(한국 시간 기준 시작일로 기간 판정, DONE만), `_totals` 63, `_hourly` 74(timeline의 공부 구간을 실제 시각으로 펼쳐 시간대별로 나눔, 자정 넘김 처리), `build_stats` 94(합계·일평균·날짜별·과목별·이전 기간 대비·목표 달성률·12주 캘린더·빈 기간) |
+| `Service_System/blog/views.py` | `_stats_params` 476, `StatsView` 485, `stats_page` 498 | `GET /api_root/stats/?period=&date=`, 웹 `/stats/` |
+| `Service_System/blog/templates/blog/stats.html`, `templatetags/studylens_extras.py`, `style.css` | 신규·추가 | 웹 통계 페이지, 초 → "1시간 25분" 필터(서버 `format_duration`과 같은 규칙) |
+| `Service_System/blog/tests.py` | `StatsApiTests` | 10개 → 122개 |
+| `Client_System/.../study/StatsActivity.java`, `StatsCharts.java`, `res/layout/activity_stats.xml`, `item_stat_card.xml` | 신규 | 기간 탭·이전/다음, 요약 카드 8개, 날짜별 막대(순공부+제외), 과목 도넛, 휴대폰 막대, 비율 추이, 시간대별, 12주 캘린더 (Canvas, 라이브러리 없음) |
+| `MainActivity`, `activity_main.xml`, `AndroidManifest.xml`, `themes.xml` | 수정 | "공부 통계" 버튼(Phase 5에서 하단 내비), 화면 등록, 스타일 |
+
+| 항목 | 내용 |
+| --- | --- |
+| 계산 규칙 | 순공부 비율 = 순공부 합 / 전체 합. 일평균 = 순공부 합 / 일수(지난 기간은 기간 전체, 진행 중 기간은 오늘까지). 최장 연속 = 기간 내 세션별 최장 연속 중 최댓값. 목표 달성률 = 날짜별 min(순공부/목표, 100%)의 평균(오늘까지), 달성 일수 별도. 세션은 시작 시각(한국 시간)의 날짜에 속함. 시간대별만 구간을 시각별로 나눔 |
+| 검토한 대안 | Android에서 세션 목록을 받아 직접 집계: 웹과 계산이 달라질 수 있어 채택 안 함 → 서버 한 곳에서 계산. 통계 테이블에 미리 저장: 수정·삭제 시 갱신 누락 위험 → 조회 때 계산(데이터가 작아 충분) |
+| 테스트 | T4-01~T4-03 |
+| 남은 한계 | 자정을 넘긴 세션은 시작일로 집계(시간대별 패턴은 실제 시각으로 나눔). 측정 중(RUNNING) 세션은 종료 전까지 통계에 없음. 계산이 조회 때마다 일어나 기록이 매우 많아지면 느려질 수 있음 |
 | 커밋 | (사용자 커밋 후 기입) |

@@ -1176,3 +1176,161 @@ class RecordWebTests(TestCase):
     def test_anonymous_redirects_to_login(self):
         self.client.logout()
         self.assertEqual(self.client.get(reverse('record_list')).status_code, 302)
+
+
+# ---------------------------------------------------------------------------
+# 추가(Phase 4, F3): 통계 — 손으로 합산한 값과 API 결과 비교
+# ---------------------------------------------------------------------------
+
+def kst(*args):
+    from zoneinfo import ZoneInfo
+    import datetime as _dt
+    return _dt.datetime(*args, tzinfo=ZoneInfo('Asia/Seoul'))
+
+
+class StatsApiTests(APITestCase):
+    """기간: 2026-11-23(월) ~ 11-29(일) 주. 세션 값과 기대값은 주석으로 직접 계산."""
+
+    URL = '/api_root/stats/'
+
+    @classmethod
+    def setUpTestData(cls):
+        User = get_user_model()
+        cls.user = User.objects.create_user(username='stats_user', password='unused-pw')
+        cls.other = User.objects.create_user(username='stats_other', password='unused-pw')
+        cls.token = Token.objects.create(user=cls.user)
+        done = StudySession.DONE
+        # S1 11-24 09:30, 자료구조: 공부 0~1800·2200~3400 (=3000), 휴대폰 400(2회), 자리 비움 200(1회)
+        cls.s1 = StudySession.objects.create(
+            user=cls.user, subject='자료구조', title='S1 3591', status=done, started_at=kst(2026, 11, 24, 9, 30),
+            total_sec=3600, study_sec=3000, phone_sec=400, away_sec=200, phone_count=2, away_count=1,
+            longest_study_sec=1800,
+            timeline=[['STUDYING', 0, 1800], ['PHONE', 1800, 2200], ['STUDYING', 2200, 3400], ['AWAY', 3400, 3600]])
+        # S2 11-24 23:50 (자정을 넘김), 운영체제: 공부 1200 → 23시 600초 + 0시 600초, 날짜는 시작일 11-24
+        cls.s2 = StudySession.objects.create(
+            user=cls.user, subject='운영체제', title='S2 3591', status=done, started_at=kst(2026, 11, 24, 23, 50),
+            total_sec=1200, study_sec=1200, longest_study_sec=1200, timeline=[['STUDYING', 0, 1200]])
+        # S3 11-27 14:00, 자료구조: 공부 600+300=900, 휴대폰 300(1), 자리 비움 300(1), 측정 불가 300
+        cls.s3 = StudySession.objects.create(
+            user=cls.user, subject='자료구조', title='S3 3591', status=done, started_at=kst(2026, 11, 27, 14, 0),
+            total_sec=1800, study_sec=900, phone_sec=300, away_sec=300, unavailable_sec=300, phone_count=1,
+            away_count=1, longest_study_sec=600,
+            timeline=[['STUDYING', 0, 600], ['PHONE', 600, 900], ['STUDYING', 900, 1200], ['AWAY', 1200, 1500],
+                      ['UNAVAILABLE', 1500, 1800]])
+        # S4 이전 주 11-18: 공부 2000
+        StudySession.objects.create(user=cls.user, subject='네트워크', title='S4', status=done,
+                                    started_at=kst(2026, 11, 18, 10, 0), total_sec=2500, study_sec=2000,
+                                    away_sec=500, away_count=1, longest_study_sec=2000,
+                                    timeline=[['STUDYING', 0, 2000], ['AWAY', 2000, 2500]])
+        # 제외 대상: 측정 중 세션, 취소 세션, 다른 사용자
+        StudySession.objects.create(user=cls.user, subject='x', title='running', status=StudySession.RUNNING,
+                                    started_at=kst(2026, 11, 25, 10, 0), total_sec=999, study_sec=999)
+        StudySession.objects.create(user=cls.user, subject='x', title='cancelled', status=StudySession.CANCELLED,
+                                    started_at=kst(2026, 11, 25, 11, 0))
+        StudySession.objects.create(user=cls.other, subject='x', title='other', status=done,
+                                    started_at=kst(2026, 11, 25, 12, 0), total_sec=500, study_sec=500)
+
+    def setUp(self):
+        self.client.credentials(HTTP_AUTHORIZATION='Token ' + self.token.key)
+
+    def get(self, **params):
+        response = self.client.get(self.URL, params)
+        self.assertEqual(response.status_code, 200, response.data)
+        return response.data
+
+    def test_week_totals_match_hand_sum(self):
+        data = self.get(period='week', date='2026-11-26')
+        self.assertEqual((data['start'], data['end']), ('2026-11-23', '2026-11-29'))
+        t = data['totals']
+        self.assertEqual(t['study_sec'], 5100)        # 3000 + 1200 + 900
+        self.assertEqual(t['total_sec'], 6600)        # 3600 + 1200 + 1800
+        self.assertEqual((t['phone_sec'], t['phone_count']), (700, 3))
+        self.assertEqual((t['away_sec'], t['away_count']), (500, 2))
+        self.assertEqual(t['unavailable_sec'], 300)
+        self.assertEqual(t['session_count'], 3)
+        self.assertEqual(t['study_ratio'], 77.3)      # 5100 / 6600
+        self.assertEqual(t['longest_study_sec'], 1800)
+        self.assertEqual(t['daily_avg_study_sec'], 728.6)  # 지난 주 → 7일로 나눔
+        self.assertFalse(data['empty'])
+
+    def test_days_subjects_and_previous_period(self):
+        data = self.get(period='week', date='2026-11-23')
+        by_date = {d['date']: d for d in data['days']}
+        self.assertEqual(len(data['days']), 7)
+        self.assertEqual((by_date['2026-11-24']['study_sec'], by_date['2026-11-24']['total_sec']), (4200, 4800))
+        self.assertEqual(by_date['2026-11-24']['excluded_sec'], 600)
+        self.assertEqual(by_date['2026-11-25']['study_sec'], 0)   # 측정 중·취소·남의 세션 제외
+        self.assertEqual(by_date['2026-11-27']['study_ratio'], 50.0)
+        subjects = [(s['subject'], s['study_sec'], s['share']) for s in data['by_subject']]
+        self.assertEqual(subjects, [('자료구조', 3900, 76.5), ('운영체제', 1200, 23.5)])
+        self.assertEqual(data['previous']['study_sec'], 2000)
+        self.assertEqual((data['previous']['change_sec'], data['previous']['change_pct']), (3100, 155.0))
+
+    def test_hourly_pattern_splits_study_segments_by_clock_hour(self):
+        hourly = self.get(period='week', date='2026-11-23')['hourly']
+        self.assertEqual(hourly[9], 1800)    # S1 09:30~10:00
+        self.assertEqual(hourly[10], 1200)   # S1 10:06:40~10:26:40
+        self.assertEqual(hourly[23], 600)    # S2 23:50~24:00
+        self.assertEqual(hourly[0], 600)     # S2 00:00~00:10 (자정 넘김)
+        self.assertEqual(hourly[14], 900)    # S3 14:00~14:10 + 14:15~14:20
+        self.assertEqual(sum(hourly), 5100)  # 시간대 합 = 순공부 합
+
+    def test_day_and_month_periods(self):
+        day = self.get(period='day', date='2026-11-24')
+        self.assertEqual((day['totals']['study_sec'], day['totals']['session_count']), (4200, 2))
+        self.assertEqual(day['previous']['start'], '2026-11-23')
+        month = self.get(period='month', date='2026-11-10')
+        self.assertEqual((month['start'], month['end']), ('2026-11-01', '2026-11-30'))
+        self.assertEqual(month['totals']['study_sec'], 7100)  # S4 포함
+        self.assertEqual(len(month['days']), 30)
+
+    def test_goal_rate_follows_goal_setting(self):
+        data = self.get(period='week', date='2026-11-23')
+        self.assertEqual(data['goal']['daily_goal_min'], 300)
+        by_date = {d['date']: d for d in data['days']}
+        self.assertEqual(by_date['2026-11-24']['goal_rate'], 23.3)  # 4200 / 18000
+        self.assertEqual(data['goal']['days_met'], 0)
+        self.client.put('/api_root/settings/', {'daily_goal_min': 60, 'phone_threshold_sec': 10,
+                                                'away_threshold_sec': 30, 'phone_alert': True}, format='json')
+        data = self.get(period='week', date='2026-11-23')
+        by_date = {d['date']: d for d in data['days']}
+        self.assertEqual(by_date['2026-11-24']['goal_rate'], 100.0)  # 목표 초과는 100%
+        self.assertEqual(by_date['2026-11-27']['goal_rate'], 25.0)   # 900 / 3600
+        self.assertEqual(data['goal']['days_met'], 1)
+
+    def test_empty_period(self):
+        data = self.get(period='week', date='2026-10-01')
+        self.assertTrue(data['empty'])
+        self.assertEqual(data['totals']['study_sec'], 0)
+        self.assertEqual(data['totals']['study_ratio'], 0.0)
+        self.assertEqual(data['by_subject'], [])
+        self.assertEqual(sum(data['hourly']), 0)
+        self.assertIsNone(data['previous']['change_pct'])
+
+    def test_delete_and_edit_are_reflected(self):
+        self.client.delete(f'/api_root/sessions/{self.s3.pk}/')
+        data = self.get(period='week', date='2026-11-23')
+        self.assertEqual(data['totals']['study_sec'], 4200)
+        self.client.put(f'/api_root/sessions/{self.s2.pk}/', {'subject': '자료구조', 'title': 'S2'}, format='json')
+        subjects = self.get(period='week', date='2026-11-23')['by_subject']
+        self.assertEqual([(s['subject'], s['study_sec']) for s in subjects], [('자료구조', 4200)])
+
+    def test_calendar_covers_twelve_weeks(self):
+        data = self.get(period='week', date='2026-11-23')
+        self.assertEqual(len(data['calendar']), 84)
+        self.assertEqual(data['calendar'][-1]['date'], '2026-11-29')
+        cal = {c['date']: c['study_sec'] for c in data['calendar']}
+        self.assertEqual((cal['2026-11-24'], cal['2026-11-18']), (4200, 2000))
+
+    def test_invalid_params_and_auth(self):
+        self.assertEqual(self.client.get(self.URL, {'period': 'year'}).status_code, 400)
+        self.assertEqual(self.client.get(self.URL, {'date': '2026-13-40'}).status_code, 400)
+        self.client.credentials()
+        self.assertEqual(self.client.get(self.URL).status_code, 401)
+
+    def test_web_stats_page_shows_same_numbers(self):
+        self.client.force_login(self.user)
+        response = self.client.get(reverse('stats_page'), {'period': 'week', 'date': '2026-11-23'})
+        self.assertContains(response, '1시간 25분')   # 5100초
+        self.assertContains(response, '77.3%')
+        self.assertContains(response, '자료구조')

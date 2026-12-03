@@ -13,7 +13,7 @@ from rest_framework.views import APIView
 
 from .clip_storage import enforce_clip_storage_limit
 from .forms import PostForm
-from . import study, video
+from . import stats, study, video
 from .models import MonitorConfig, Post, StudySession, UserSettings
 from .serializers import (EdgeReportSerializer, ImageSerializer, MonitorConfigSerializer, PostSerializer,
                           StudySessionSerializer, UserSettingsSerializer, validate_class_list)
@@ -467,3 +467,54 @@ def record_delete(request, pk):
             session.post.delete()
         session.delete()
     return redirect('record_list')
+
+
+# ---------------------------------------------------------------------------
+# 추가(Phase 4, F3): 통계 API·웹 페이지 (계산은 blog/stats.py 하나로, Android·웹 값이 같다)
+# ---------------------------------------------------------------------------
+
+def _stats_params(params):
+    import datetime as _dt
+    period = params.get('period', 'week')
+    anchor = None
+    if params.get('date'):
+        anchor = _dt.date.fromisoformat(params['date'])
+    return period, anchor
+
+
+class StatsView(APIView):
+    """GET /api_root/stats/?period=day|week|month&date=YYYY-MM-DD (date 생략 시 오늘, 한국 시간)"""
+
+    def get(self, request):
+        try:
+            period, anchor = _stats_params(request.query_params)
+            data = stats.build_stats(request.user, period, anchor)
+        except ValueError as e:
+            return Response({'detail': str(e)}, status=status.HTTP_400_BAD_REQUEST)
+        return Response(data)
+
+
+@login_required
+def stats_page(request):
+    try:
+        period, anchor = _stats_params(request.GET)
+        data = stats.build_stats(request.user, period, anchor)
+    except ValueError:
+        return redirect('stats_page')
+    import datetime as _dt
+    start = _dt.date.fromisoformat(data['start'])
+    prev_anchor = stats.previous_anchor(data['period'], start).isoformat()
+    next_anchor = (_dt.date.fromisoformat(data['end']) + _dt.timedelta(days=1)).isoformat()
+    max_day = max([d['total_sec'] for d in data['days']] + [1])
+    max_hour = max(data['hourly'] + [1])
+    max_cal = max([c['study_sec'] for c in data['calendar']] + [1])
+    for d in data['days']:
+        d['study_pct'] = d['study_sec'] / max_day * 100
+        d['excluded_pct'] = d['excluded_sec'] / max_day * 100
+    hours = [{'hour': h, 'sec': v, 'pct': v / max_hour * 100} for h, v in enumerate(data['hourly'])]
+    cal = [dict(c, level=0 if c['study_sec'] <= 0 else min(4, 1 + int(c['study_sec'] / max_cal * 3.99))) for c in data['calendar']]
+    return render(request, 'blog/stats.html', {
+        's': data, 'hours': hours, 'cal': cal,
+        'prev_anchor': prev_anchor, 'next_anchor': next_anchor,
+        'is_current': start <= stats.today() <= _dt.date.fromisoformat(data['end']),
+    })

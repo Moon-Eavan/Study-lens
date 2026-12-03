@@ -60,6 +60,11 @@
         <activity
             android:name=".study.RecordsActivity"
             android:exported="false" />
+        <!-- 추가(Phase 4, F3): 공부 통계 -->
+        <activity
+            android:name=".study.StatsActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
         <activity
             android:name=".study.RecordDetailActivity"
             android:exported="false"

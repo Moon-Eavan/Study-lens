@@ -204,6 +204,11 @@ public class MainActivity extends AppCompatActivity {
         startActivity(new Intent(this, com.example.photoviewer.study.StartSessionActivity.class));
     }
 
+    /** 추가(Phase 4, F3): 공부 통계. */
+    public void onClickStats(View v) {
+        startActivity(new Intent(this, com.example.photoviewer.study.StatsActivity.class));
+    }
+
     /** 추가(Phase 3, F2): 공부 기록 목록 (영상). */
     public void onClickRecords(View v) {
         startActivity(new Intent(this, com.example.photoviewer.study.RecordsActivity.class));

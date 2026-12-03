@@ -102,11 +102,12 @@ Android ─HTTP GET─> /api_root/Post/ (목록, 이미지 URL), GET/PUT /api_ro
 
 세션 응답에 `upload_status`(NONE/UPLOADING/DONE/EXPIRED), `upload_progress`, `upload_stalled`, `video_url`, `video_duration_sec`, `thumbnail_url` 추가.
 
-**[설계]** (F3)
+**[현재] Phase 4 (F3)에서 추가**
 
-| Method | 경로 | 요구조건 | 설명 |
+| Method | 경로 | 호출 | 설명 |
 | --- | --- | --- | --- |
-| GET | `/api_root/stats/?period=day|week|month&date=` | F3 | 통계 |
+| GET | `/api_root/stats/?period=day\|week\|month&date=YYYY-MM-DD` | Android | 통계(`totals`, `previous`, `days`, `by_subject`, `hourly`, `goal`, `calendar`, `empty`). 날짜 생략 시 오늘(한국 시간), 잘못된 값 400 |
+| GET | `/stats/?period=&date=` | 웹 | 같은 계산(`blog/stats.build_stats`)을 템플릿으로 표시 |
 
 ## 5. 데이터 모델
 
