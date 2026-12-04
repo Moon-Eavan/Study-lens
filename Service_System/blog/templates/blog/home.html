@@ -57,7 +57,7 @@
             <div class="panel-head"><div><h2>시스템 상태</h2><p class="muted">측정 전 연결을 확인해 주세요</p></div></div>
             <div class="device-row">
                 <span class="soft-icon">{% include 'blog/_icon.html' with name='wifi' %}</span>
-                <span><b>Edge 시스템</b><small>{% if edge_online %}노트북에서 YOLO 측정 프로그램이 실행 중이에요{% elif edge_last_seen %}마지막 연결 {{ edge_last_seen|timesince }} 전{% else %}노트북에서 detect.py를 실행해 주세요{% endif %}</small></span>
+                <span><b>Edge 시스템</b><small>{% if edge_online %}노트북에서 YOLO 측정 프로그램이 실행 중이에요{% elif edge_last_seen %}마지막 연결 {{ edge_last_seen|ago }} 전{% else %}노트북에서 detect.py를 실행해 주세요{% endif %}</small></span>
                 <em class="{% if edge_online %}ok{% else %}warn{% endif %}">● {% if edge_online %}연결됨{% else %}연결 안 됨{% endif %}</em>
             </div>
             <div class="device-row">

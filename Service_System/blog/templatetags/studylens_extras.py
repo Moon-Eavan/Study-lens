@@ -40,3 +40,19 @@ def abs_num(value):
         return abs(value)
     except TypeError:
         return value
+
+
+@register.filter
+def ago(value):
+    """수정(Phase 5): Django timesince는 서버 언어(영어)로 "10 hours, 46 minutes"를 출력 → "10시간 46분"."""
+    from django.utils import timezone
+    if not value:
+        return '-'
+    sec = max(0, int((timezone.now() - value).total_seconds()))
+    if sec < 60:
+        return '{0}초'.format(sec)
+    if sec < 3600:
+        return '{0}분'.format(sec // 60)
+    if sec < 86400:
+        return '{0}시간 {1}분'.format(sec // 3600, sec % 3600 // 60)
+    return '{0}일'.format(sec // 86400)

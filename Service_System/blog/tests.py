@@ -1431,3 +1431,12 @@ class Phase5WebTests(TestCase):
             ended_at=_dt.datetime(2026, 12, 3, 16, 30, tzinfo=_dt.timezone.utc), total_sec=1800, study_sec=1500)
         self.assertContains(self.client.get(reverse('record_list'), {'q': 'KST'}), '12월 4일 01:00–01:30')
         self.assertContains(self.client.get(reverse('record_detail', args=[s.pk])), '01:00')
+
+    def test_edge_last_seen_is_korean(self):
+        """웹 홈·설정의 "마지막 연결"이 영어(timesince) 대신 한국어로 나온다."""
+        from .models import UserSettings
+        UserSettings.objects.filter(user=self.user).update(edge_last_seen=timezone.now() - timedelta(hours=10, minutes=46))
+        for name in ('home', 'settings_page'):
+            response = self.client.get(reverse(name))
+            self.assertContains(response, '마지막 연결 10시간 46분 전')
+            self.assertNotContains(response, 'hours')

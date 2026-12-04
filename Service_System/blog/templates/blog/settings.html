@@ -1,4 +1,5 @@
 {% extends 'blog/base.html' %}
+{% load studylens_extras %}
 {# 추가(Phase 5): 웹 설정 (Figma Settings, 데스크톱). 값은 UserSettings에 저장되어 Android 앱·Edge와 공유된다
    Figma와 다른 점: 녹화 해상도·화질 선택 제거(Edge 고정), 프로필 수정·개인정보 처리방침·영상 전체 삭제 버튼 제거(동작 없음),
    저장 공간·Edge 연결은 실제 값 #}
@@ -46,7 +47,7 @@
                 <h2>연결 정보</h2>
                 <div class="device-row">
                     <span class="soft-icon">{% include 'blog/_icon.html' with name='wifi' %}</span>
-                    <span><b>Edge 시스템</b><small>{% if edge_last_seen %}마지막 연결 {{ edge_last_seen|timesince }} 전{% else %}아직 연결된 적 없음{% endif %}</small></span>
+                    <span><b>Edge 시스템</b><small>{% if edge_last_seen %}마지막 연결 {{ edge_last_seen|ago }} 전{% else %}아직 연결된 적 없음{% endif %}</small></span>
                     <em class="{% if edge_online %}ok{% else %}warn{% endif %}">● {% if edge_online %}연결됨{% else %}연결 안 됨{% endif %}</em>
                 </div>
                 <p class="muted small">서버 {{ request.scheme }}://{{ request.get_host }}</p>
