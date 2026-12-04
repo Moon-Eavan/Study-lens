@@ -66,7 +66,11 @@ public class SessionResultActivity extends AppCompatActivity {
     private void load() {
         StudyApi.call("GET", "/api_root/sessions/" + sessionId + "/", null, result -> {
             if (!result.ok()) {
-                ((TextView) findViewById(R.id.textSessionInfo)).setText("기록을 불러오지 못했어요. HTTP " + result.code);
+                // 수정(Phase 6, TS-09): 네트워크가 잠깐 끊겨 한 번 실패하면 다시 확인하지 않아, 연결이 돌아와도
+                // "영상 정리 중 0%"에 멈춰 있었다 → 화면이 보이는 동안 3초마다 다시 확인
+                ((TextView) findViewById(R.id.textSessionInfo)).setText(result.code < 0
+                        ? "서버에 연결할 수 없어요. 다시 확인하는 중…" : "기록을 불러오지 못했어요. HTTP " + result.code);
+                if (visible) handler.postDelayed(this::load, 3000);
                 return;
             }
             try {

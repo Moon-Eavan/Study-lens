@@ -78,6 +78,16 @@ public class PostItem {
      * published_date가 있으면 그것을, 없으면(null) created_date를 사용한다.
      */
     public String getDisplayDate() {
+        // 수정(Phase 6, TS-08): 서버 UTC 원문("2026-12-04T16:04:00.050606Z") 대신 기기 시간대(한국)로 "2026.12.05 01:04"
+        String raw = rawDate();
+        java.util.Date date = com.example.photoviewer.study.TimeFormat.parseIso(raw);
+        if (date == null) {
+            return raw;
+        }
+        return new java.text.SimpleDateFormat("yyyy.MM.dd HH:mm", java.util.Locale.KOREA).format(date);
+    }
+
+    private String rawDate() {
         if (isValid(publishedDate)) {
             return publishedDate;
         }
@@ -92,7 +102,7 @@ public class PostItem {
      * 모두 빈 문자열로 통일해 크래시 없이 안전하게 처리한다(정렬 시 맨 끝으로 몰림).
      */
     public String getSortableDate() {
-        String date = getDisplayDate();
+        String date = rawDate();  // 정렬은 UTC 원문 문자열 그대로
         return isValid(date) ? date : "";
     }
 

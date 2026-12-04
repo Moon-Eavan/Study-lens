@@ -184,6 +184,8 @@ public class MainActivity extends AppCompatActivity {
 
         requestNotificationPermissionIfNeeded();
         schedulePeriodicSync();
+        // 수정(Phase 6, TS-08): 설정 > 이미지 목록으로 들어오면 동기화 전이라 "불러올 게시물이 없습니다"가 보였다 → 열 때 한 번 불러온다
+        startSync();
     }
 
     @Override

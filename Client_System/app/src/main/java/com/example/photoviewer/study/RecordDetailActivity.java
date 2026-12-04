@@ -139,7 +139,11 @@ public class RecordDetailActivity extends AppCompatActivity {
     private void load() {
         StudyApi.call("GET", "/api_root/sessions/" + sessionId + "/", null, result -> {
             if (!result.ok()) {
-                textVideoMessage.setText("기록을 불러오지 못했어요. HTTP " + result.code);
+                // 수정(Phase 6, TS-09): 한 번 실패하면 다시 확인하지 않던 문제 → 3초 뒤 다시 확인 (onPause에서 취소)
+                textVideoMessage.setText(result.code < 0
+                        ? "서버에 연결할 수 없어요. 다시 확인하는 중…" : "기록을 불러오지 못했어요. HTTP " + result.code);
+                handler.removeCallbacks(reloadTask);
+                handler.postDelayed(reloadTask, 3000);
                 return;
             }
             try {
