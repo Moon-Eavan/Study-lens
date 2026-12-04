@@ -45,3 +45,5 @@ AI가 작성한 코드도 본인 코드로 보고 질문한다. 기능을 구현
 | 홈·설정 화면의 값은 어디서 오나? | 홈의 오늘·이번 주 값은 통계와 같은 `stats.build_stats` 결과, Edge·웹캠 상태는 `UserSettings`(Edge가 1~2초마다 갱신), 저장 공간은 본인 업로드 완료 영상의 실제 크기 합. 앱 설정과 웹 설정은 같은 `UserSettings`에 저장되고 Edge는 다음 공부를 시작할 때 이 기준을 받는다 | `serializers.UserSettingsSerializer`, `context_processors.sidebar_storage` |
 | 하단 내비게이션은 어떻게 만들었나? | 화면마다 같은 `include_bottom_nav.xml`을 넣고 `BottomNav.attach`가 현재 탭 색을 바꾸고 클릭 시 해당 Activity를 연다. 이미 열려 있으면 새로 만들지 않고 앞으로 가져온다(`FLAG_ACTIVITY_REORDER_TO_FRONT`) | `study/BottomNav.java` |
 | 웹 시각이 9시간 다르게 나왔던 이유는? | 서버 `TIME_ZONE`이 UTC라 템플릿이 UTC로 표시했다(TS-06). 저장·계산은 UTC로 두고, `base.html`을 `{% timezone 'Asia/Seoul' %}`로 감싸 화면 표시만 한국 시간으로 바꿨다. 통계 날짜 계산은 원래부터 한국 시간 기준 | `templates/blog/base.html` 1행 |
+
+| 영상에 휴대폰이 `remote`로 표시되는데 제대로 판단한 건가? | 기본 YOLOv5(COCO 80클래스)는 휴대폰 뒷면(케이스·카메라 렌즈)이 보이면 리모컨으로 자주 헷갈린다(적용 전 측정 BEFORE-01에서 확인). 그래서 `cell phone`과 `remote`를 모두 휴대폰 후보로 보고, 박스 절반 이상이 사람 박스 안(손에 듦)에 10초 이상 있어야 휴대폰 사용으로 확정한다. 시나리오 SCN-01에서 `remote 0.83`으로 표시됐지만 96.3~121.6초가 휴대폰 25초·1회로 기록됨. 한계: 진짜 리모컨을 10초 넘게 들고 있어도 휴대폰으로 판단(기본 모델로는 구분 불가, 공부 책상에서는 드문 상황으로 받아들임) | `Edge_System/yolov5/studylens.py` `judge_frame` |

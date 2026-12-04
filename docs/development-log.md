@@ -286,4 +286,4 @@
 | 파일 | `Service_System/blog/study.py` `format_duration` 27 (`import math` 6), `blog/tests.py` `FormatDurationTests` |
 | 검토한 대안 | 앱을 Python 방식(짝수 반올림)으로 맞추기: 앱 여러 화면을 바꿔야 함 → 서버 함수 한 곳 수정. 통계 값을 정수로 저장: 영상·타임라인 계산에 소수 초가 필요해 채택 안 함 |
 | 테스트 | T5-09 |
-| 커밋 | (사용자 커밋 후 기입) |
+| 커밋 | `6a4f9e9` (사용자), PA 확인 |
