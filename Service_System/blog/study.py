@@ -3,6 +3,7 @@
 시간 값은 Edge가 계산한 값을 그대로 저장한다. 서버가 시간을 직접 계산하는 경우는
 Edge가 끊긴 상태에서 사용자가 종료했을 때 "마지막 Edge 보고 이후 ~ 종료"를 측정 불가로 더하는 것 하나뿐이다.
 """
+import math
 from datetime import timedelta
 
 from django.core.files.base import ContentFile
@@ -25,8 +26,12 @@ def edge_online(last_seen, now=None):
 
 
 def format_duration(seconds):
-    """3725 → '1시간 2분 5초' (0초 단위는 생략, 1분 미만이면 초만)."""
-    seconds = int(round(seconds))
+    """3725 → '1시간 2분 5초' (0초 단위는 생략, 1분 미만이면 초만).
+
+    수정(Phase 5, TS-07): 0.5초는 올림. Python round()는 짝수 쪽으로 반올림(448.5 → 448)해서
+    Android Math.round()(448.5 → 449)와 1초 달랐다.
+    """
+    seconds = int(math.floor(seconds + 0.5))
     hours, rest = divmod(seconds, 3600)
     minutes, secs = divmod(rest, 60)
     parts = []

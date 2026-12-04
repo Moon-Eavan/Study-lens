@@ -1440,3 +1440,14 @@ class Phase5WebTests(TestCase):
             response = self.client.get(reverse(name))
             self.assertContains(response, '마지막 연결 10시간 46분 전')
             self.assertNotContains(response, 'hours')
+
+
+class FormatDurationTests(TestCase):
+    """TS-07: 웹(서버)과 앱(Java Math.round)의 반올림을 같게 — 0.5초는 올림."""
+
+    def test_half_second_rounds_up_like_android(self):
+        from .study import format_duration
+        self.assertEqual(format_duration(448.5), '7분 29초')   # 이전: round() → 448 → '7분 28초'
+        self.assertEqual(format_duration(448.4), '7분 28초')
+        self.assertEqual(format_duration(0.5), '1초')
+        self.assertEqual(format_duration(3725), '1시간 2분 5초')

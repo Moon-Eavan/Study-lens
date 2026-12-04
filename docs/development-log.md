@@ -197,7 +197,7 @@
 | 테스트 | T3-01~T3-06 |
 | 남은 한계 | 영상 파일은 Edge에서 합칠 때까지 업로드되지 않음(측정 중 실시간 업로드 아님). Edge 두 개가 같은 대기열 폴더를 쓰면 둘 다 업로드를 시도(서버가 offset·완료 1회로 중복 저장은 막음). 512MB 무료 계정이라 보관 상한(기본 300MB) 초과 시 오래된 영상 삭제. 영상에 박스는 detect.py가 화면 표시(view_img) 모드일 때만 그려짐(웹캠 실행은 표시됨) |
 | 커밋 | `80d30d5` (사용자), PA 반영·확인(T5-07) |
-| 추가 수정 (PA 확인 중 발견) | 웹 "마지막 연결 10 hours, 46 minutes 전": Django `timesince`가 서버 언어(영어)로 출력 → `templatetags/studylens_extras.py` `ago` 필터("10시간 46분") 추가, `home.html`·`settings.html` 교체, 테스트 `test_edge_last_seen_is_korean`(132개 OK). 커밋 대기 |
+| 추가 수정 (PA 확인 중 발견) | 웹 "마지막 연결 10 hours, 46 minutes 전": Django `timesince`가 서버 언어(영어)로 출력 → `templatetags/studylens_extras.py` `ago` 필터("10시간 46분") 추가, `home.html`·`settings.html` 교체, 테스트 `test_edge_last_seen_is_korean`(132개 OK). 커밋 `81fb662` (사용자) |
 
 ## DEV-06 — 2026-12-04 · 실측 중 발견한 오류 수정 (TS-04, TS-05)
 
@@ -274,4 +274,16 @@
 | 검토한 대안 | Android 하단 내비를 Fragment 1개 화면으로: 기존 Activity(기록·통계)를 크게 바꿔야 해서 Activity 4개 + 공통 `include` 채택. 웹 시각은 `TIME_ZONE='Asia/Seoul'`로 바꾸는 방법도 있으나 DB 날짜 조회(`__date`) 등 서버 동작 전체에 영향 → 표시(템플릿)만 한국 시간으로 |
 | 테스트 | T5-01~T5-05 |
 | 남은 한계 | 하단 내비 탭 이동은 Activity 스택이라 뒤로 가기가 이전 탭으로 돌아감. 웹 홈 상태는 새로고침해야 갱신(앱 홈은 5초마다). PA 반영 전(로컬 시험 서버에서만 확인) |
+| 커밋 | (사용자 커밋 후 기입) |
+
+## DEV-09 — 2026-12-04 · 시나리오 검증 중 발견한 표시 오류 (TS-07)
+
+| 항목 | 내용 |
+| --- | --- |
+| 관련 | F3 표시, 3-3 |
+| 기존 동작 | 같은 값(448.5초)이 웹 "7분 28초", 앱 "7분 29초" |
+| 변경된 동작 | 서버도 0.5초를 올림 → 웹·앱 모두 "7분 29초" |
+| 파일 | `Service_System/blog/study.py` `format_duration` 27 (`import math` 6), `blog/tests.py` `FormatDurationTests` |
+| 검토한 대안 | 앱을 Python 방식(짝수 반올림)으로 맞추기: 앱 여러 화면을 바꿔야 함 → 서버 함수 한 곳 수정. 통계 값을 정수로 저장: 영상·타임라인 계산에 소수 초가 필요해 채택 안 함 |
+| 테스트 | T5-09 |
 | 커밋 | (사용자 커밋 후 기입) |
