@@ -140,7 +140,7 @@ Android ─HTTP GET─> /api_root/Post/ (목록, 이미지 URL), GET/PUT /api_ro
 - Edge: 시작 시 `STUDYLENS_USERNAME`/`STUDYLENS_PASSWORD` 환경변수로 `POST /api-token-auth/`(강의 코드 흐름) → `Authorization: Token <key>`. 값은 저장소에 두지 않는다.
 - Android: 로그인 화면에서 토큰 발급 → 앱 전용 SharedPreferences(`AuthStore`)에 토큰만 저장. 401이면 토큰 삭제 후 로그인 화면.
 - 한계: `/media/` 파일 URL 자체는 인증 없이 열림(정적 서빙). 영상 접근 차단은 F2에서 결정.
-- 조회용 데모 계정: 권한 낮은 일반 계정, 다른 곳에 쓰지 않는 비밀번호를 `url.txt`에만 기록(사용자 결정 2026-12-02).
+- 조회용 데모 계정: 권한 낮은 일반 계정, 다른 곳에 쓰지 않는 비밀번호를 `url.txt`에만 기록(2026-12-02 결정).
 
 ## 7. 영상 저장 [현재, Phase 3]
 

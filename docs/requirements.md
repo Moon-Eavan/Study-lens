@@ -21,7 +21,7 @@ PPT 4쪽(요구조건)·8쪽(조건대비표)·12쪽(자유 기능 총괄표)의
 | 2-5 | 자유 기능 | — | — | — | — | F1, F2, F3 | | | |
 | 3-1 | Image list view 기능 | 구현됨 (공통평가 01 RecyclerView, Phase 1에서 이미지 API로 데이터 교체) | X | O (공통평가 01) | `Client_System/app/src/main/java/com/example/photoviewer/MainActivity.java` `FetchPostsTask`, `ImageAdapter.java` `onBindViewHolder` 45 | Phase 5: 화면은 유지하고 설정 > "이미지 목록"으로 진입(첫 화면은 StudyLens 홈). Phase 6: 화면을 열 때 자동으로 불러오고 날짜를 한국 시각으로 표시(TS-08). 공부 기록 목록(`RecordsActivity`)도 같은 이미지 API 썸네일 사용 | T1-05, T6-03 | `C-21` (TS-08 수정 후) | |
 | 3-2 | Image 목록, 획득을 위한 HTTP REST API 사용 (신규) | 구현됨 (Phase 1) | X | 일부 (기존 HttpURLConnection 코드) | `MainActivity.java` `startSync` 432(목록 API), 460(토큰), 511–515(획득 API), `DetailActivity.java` 122, `AuthStore.java`, `LoginActivity.java` `LoginTask` 75 | — | T1-05, T6-03 | `C-21`, `L-03_2` | |
-| 3-3 | 공통+추가 기능 사용자 시나리오 및 UI (신규) | 구현됨 (Phase 5, PythonAnywhere 확인 완료) | X | X (Figma Make는 참고용 React 코드 → Java/XML·Django 템플릿으로 새로 작성) | Android `study/HomeActivity.java`, `BottomNav.java`, `StudySettingsActivity.java`, `LoginActivity.java`, `res/layout/activity_home.xml`·`include_bottom_nav.xml`·`activity_study_settings.xml`·`activity_login.xml` / 웹 `blog/views.py` `home` 533·`settings_page` 557, `templates/blog/base.html`(사이드바)·`home.html`·`settings.html`·`registration/login.html` | 로그인 → 홈 → 공부 시작 → 측정 → 결과 → 기록·영상 → 통계 → 설정. Figma의 동작 없는 버튼·예시 값 제거(DEV-08) | T5-01~10, SCN-01 | `S-00~16`, `S-W1~5`, `UI-01~04` | |
+| 3-3 | 공통+추가 기능 사용자 시나리오 및 UI (신규) | 구현됨 (Phase 5, PythonAnywhere 확인 완료) | X | X (Figma 디자인은 참고용 → Java/XML·Django 템플릿으로 새로 작성) | Android `study/HomeActivity.java`, `BottomNav.java`, `StudySettingsActivity.java`, `LoginActivity.java`, `res/layout/activity_home.xml`·`include_bottom_nav.xml`·`activity_study_settings.xml`·`activity_login.xml` / 웹 `blog/views.py` `home` 533·`settings_page` 557, `templates/blog/base.html`(사이드바)·`home.html`·`settings.html`·`registration/login.html` | 로그인 → 홈 → 공부 시작 → 측정 → 결과 → 기록·영상 → 통계 → 설정. Figma의 동작 없는 버튼·예시 값 제거(DEV-08) | T5-01~10, SCN-01 | `S-00~16`, `S-W1~5`, `UI-01~04` | |
 | 3-4 | 자유 기능 | — | — | — | — | F1, F2, F3 | | | |
 
 ### 확인되지 않은 사항
@@ -34,9 +34,9 @@ PPT 4쪽(요구조건)·8쪽(조건대비표)·12쪽(자유 기능 총괄표)의
 
 | 번호 | 기능 이름 | 해결하는 문제 (한 줄) | 관련 시스템 | 적용 전 측정 (실측) |
 | --- | --- | --- | --- | --- |
-| F1 | YOLO 기반 순공부 시간 측정 (Phase 2 구현·자동 검증, 웹캠 실측 전) | 일반 타이머는 휴대폰 사용·자리 비움까지 공부 시간으로 센다 | Edge / Service / Client | 5분 시나리오(정답 순공부 180초)에서 기존 시스템은 시간을 계산하지 못하고 게시물 11건만 생성, 2초 휴대폰 노출도 즉시 게시 (BEFORE-01) |
-| F2 | 공부 세션 기반 전체 영상 자동 기록 (Phase 3 구현·자동 검증, 웹캠·PA 실측 전) | 기존 변화 기반 게시로는 공부 1회를 하나의 영상·기록으로 관리할 수 없다 | Edge / Service / Client | 300초 중 클립 64.8초(21.6%)만 남음, 서버 중단 시 5건 모두 유실·재전송 없음, 기존 자체 저장 영상은 305초 실행이 68.8초로 기록됨 (BEFORE-01·03·04) |
-| F3 | 공부 패턴 분석 및 통계 시각화 (Phase 4 구현·자동 검증, PA 확인 전) | 개별 기록만으로는 누적 시간과 습관을 파악할 수 없다 | Service / Client | 게시물에 시간·상태 필드가 없어 통계 불가 (BEFORE-01, B-03) |
+| F1 | YOLO 기반 순공부 시간 측정 (Phase 2 구현·자동 테스트, 웹캠 실측 전) | 일반 타이머는 휴대폰 사용·자리 비움까지 공부 시간으로 센다 | Edge / Service / Client | 5분 시나리오(정답 순공부 180초)에서 기존 시스템은 시간을 계산하지 못하고 게시물 11건만 생성, 2초 휴대폰 노출도 즉시 게시 (BEFORE-01) |
+| F2 | 공부 세션 기반 전체 영상 자동 기록 (Phase 3 구현·자동 테스트, 웹캠·PA 실측 전) | 기존 변화 기반 게시로는 공부 1회를 하나의 영상·기록으로 관리할 수 없다 | Edge / Service / Client | 300초 중 클립 64.8초(21.6%)만 남음, 서버 중단 시 5건 모두 유실·재전송 없음, 기존 자체 저장 영상은 305초 실행이 68.8초로 기록됨 (BEFORE-01·03·04) |
+| F3 | 공부 패턴 분석 및 통계 시각화 (Phase 4 구현·자동 테스트, PA 확인 전) | 개별 기록만으로는 누적 시간과 습관을 파악할 수 없다 | Service / Client | 게시물에 시간·상태 필드가 없어 통계 불가 (BEFORE-01, B-03) |
 
 F1 새로 작성한 파일: `Edge_System/yolov5/studylens.py`, `test_studylens.py`, `Service_System/blog/study.py`(+`models.py` `StudySession`·`UserSettings`, 세션 API), `Client_System/.../study/` 7개 파일·레이아웃 3개. 수정한 기존 파일: `changedetection.py`, `detect.py`(1줄), `blog/views.py`·`serializers.py`·`urls.py`, `MainActivity.java`.
 

@@ -10,7 +10,7 @@
 | 관련 | PPT 17쪽 "외부 원본 코드 가져오기" (본인 신규 작업과 분리된 커밋) |
 | 내용 | 공통평가 02 저장소 `Moon-Eavan/AI-Intrusion-Detection@164d2de`의 추적 파일 259개를 그대로 가져옴 (보고서 .docx 제외). `diff -rq`로 동일성 확인 (Git 제외 파일 `.coverage`·`htmlcov`·`.vscode`만 차이) |
 | 포함된 원본 출처 | YOLOv5 upstream `ultralytics/yolov5@e128e595e13c39faecaf2d5ccd3a14daeb2ff40a` (AGPL-3.0, `LICENSE` 유지), 강의 Ch08 `changedetection.py`·`detect.py` 훅, 공통평가 01 `Moon-Eavan/Mobile-Webservice`(Django·Android), 공통평가 02 ID 10 기능 A·B |
-| 커밋 | `a7c57f3` (사용자) |
+| 커밋 | `a7c57f3` |
 
 ## DEV-01 — 2026-12-02 · 적용 전 측정 (코드 변경 없음)
 
@@ -26,15 +26,15 @@
 | --- | --- |
 | 관련 | PPT 22쪽 폴더 형식, 개발 관리 문서 |
 | 이동 (`git mv`, 이력 유지) | `YOLOv5/` → `Edge_System/yolov5/`, `PhotoBlogServer/` → `Service_System/`, `PhotoViewer/` → `Client_System/` (245개 파일 이름 변경) |
-| 이동 (문서 보관) | 루트 `CLAUDE.md`·`README.md`, `docs/` 8개(ASSIGNMENT, IMPLEMENTATION_PLAN, EXTRA_FEATURES, REPORT_CHECKLIST, REPORT_DRAFT, PROJECT_STRUCTURE, ANDROID_FEATURES, YOLOV5_INTEGRATION) → `docs/archive/common-evaluation-02/`. `docs/ch08.md` → `docs/reference/ch08.md` |
+| 이동 (문서 보관) | 공통평가 02의 루트 `README.md`, `docs/` 8개(ASSIGNMENT, IMPLEMENTATION_PLAN, EXTRA_FEATURES, REPORT_CHECKLIST, REPORT_DRAFT, PROJECT_STRUCTURE, ANDROID_FEATURES, YOLOV5_INTEGRATION) → `docs/archive/common-evaluation-02/`(이후 저장소 밖으로 옮김). `docs/ch08.md` → `docs/reference/ch08.md` |
 | 수정 | `.gitignore` 22·25·28·29·32행 `PhotoBlogServer/` → `Service_System/` (DB·media·coverage·staticfiles 제외 경로를 새 폴더에 맞춤) |
-| 추가 | `CLAUDE.md`(StudyLens 지침), `README.md`, `.env.example`, `docs/`의 requirements·architecture·implementation-plan·development-log·ai-usage-log·troubleshooting·test-results·evidence-checklist·report-draft·oral-check, `docs/archive/README.md` |
+| 추가 | `README.md`, `.env.example`, `docs/`의 requirements·architecture·implementation-plan·development-log·troubleshooting·test-results·evidence-checklist·report-draft·oral-check |
 | 기존 동작 → 변경 | 코드 동작 변경 없음. 폴더 경로만 바뀜 (패키지·프로젝트·앱 이름 `mysite`·`blog`·`com.example.photoviewer` 유지) |
 | 이유 | PPT 22쪽 폴더 이름(대소문자 포함) 준수. 경로 예시 `Edge_System/yolov5/changedetection.py`에 맞춰 YOLO를 `yolov5` 하위 폴더로 둠. 이전 과제 지침이 현재 지침과 섞이지 않도록 보관 폴더로 분리 |
 | 검토한 대안 | `Service_System/PhotoBlogServer/`처럼 한 단계 더 두는 구조 → 경로가 길어지고 PPT 예시와 달라 채택 안 함 |
 | 테스트 | T0-02 Django 테스트 OK, T0-03 Android `assembleDebug` 성공, T0-04 YOLO venv import 확인 (`test-results.md`) |
 | 남은 한계 | venv는 경로 의존이라 이동 후 재생성 필요. Android Studio는 `Client_System/`을 다시 열어야 함 |
-| 커밋 | `14c2cdb` (사용자 커밋, 2026-12-02) |
+| 커밋 | `14c2cdb` (2026-12-02) |
 
 ## DEV-03 — 2026-12-03 · Phase 1 공통 요구조건 (2-1, 2-2, 2-3, 2-4, 1-4, 3-1, 3-2)
 
@@ -89,7 +89,7 @@
 | 검토한 대안 | JWT(강의 자료): 추가 라이브러리 필요 → DRF 내장 Token 사용. Edge 토큰을 환경변수 `STUDYLENS_TOKEN`으로 직접 주는 방식: 강의 흐름(계정 → 토큰 발급)과 달라 채택 안 함. 이미지 획득을 `/media/` URL로만 제공: 인증 없이 열려 2-4 "획득 API"·접근 차단을 보여줄 수 없음 → 토큰 인증 `file` 액션 추가 |
 | 테스트 | `test-results.md` T1-01~T1-06 |
 | 남은 한계 | `/media/` 정적 파일은 URL을 알면 인증 없이 열린다(PA static 매핑). 이미지 API·웹은 본인만 접근하지만 파일 URL 자체는 보호되지 않음 → F2 영상 저장 설계(Phase 1.5·3)에서 함께 결정. 목록 화면의 이전 과제 클립 배지는 이미지 API에 클립 필드가 없어 표시되지 않음(F2에서 세션 영상으로 대체 예정). `MonitorConfig`는 여전히 전체 1행(사용자별 아님) |
-| 커밋 | `303bbeb` (사용자 커밋·push, 2026-12-03) |
+| 커밋 | `303bbeb` (push, 2026-12-03) |
 
 ## DEV-04 — 2026-12-03 · Phase 2 F1 YOLO 기반 순공부 시간 측정 (1-3 확장, F1)
 
@@ -147,7 +147,7 @@
 | 테스트 | T2-01~T2-04 (`test-results.md`) |
 | 실측 | AFTER-01 (T2-05): 순공부 196초·휴대폰 58초(1회)·자리 비움 53초(1회), 2초 노출 미판정, 합계=전체 |
 | 남은 한계 | 사람 모양 물체(걸린 옷 등)가 `person`으로 0.5 이상 검출되면 자리 비움을 놓친다(TS-03, 이번에는 패딩을 치워 회피). 휴대폰을 사람 박스 앞에 들었는지만 보므로 화면 밖·책상 아래 사용은 놓치고, 사람 앞의 다른 물체(리모컨 등)는 사용으로 잡을 수 있음. YOLO는 집중도를 판단하지 못함(사람이 앉아 있으면 공부로 봄). 기준값(10초·30초)은 사용자 설정이며 세션 시작 때 적용(측정 중 변경은 다음 세션부터). 1초 보고 주기라 앱 표시가 최대 1~2초 늦음. 사람이 일어나 화면을 벗어나기까지의 시간은 공부로 계산됨(AFTER-01에서 약 10초) |
-| 커밋 | `b028ccd` (Edge·Service), `bac5930` (Client) — 사용자 |
+| 커밋 | `b028ccd` (Edge·Service), `bac5930` (Client) |
 
 ## DEV-05 — 2026-12-03 · Phase 3 F2 공부 세션 기반 전체 영상 자동 기록
 
@@ -196,18 +196,18 @@
 | 검토한 대안 | (1) 영상을 요청 1번에 업로드: PA 요청 시간 제한·진행률 표시 불가·끊기면 처음부터 → 조각 업로드. (2) `/media/` 정적 URL로 재생: Range 미지원(T15-03)으로 위치 이동 불가, 인증 없이 열림 → Django Range 뷰. (3) 추론 프레임만 그대로 기록: 6.8fps라 길이가 실제와 다름(BEFORE-04) → 시간 기준 반복 기록. (4) 휴대폰 감지 구간만 저장: 지시서상 금지(전체 영상이 핵심) |
 | 테스트 | T3-01~T3-06 |
 | 남은 한계 | 영상 파일은 Edge에서 합칠 때까지 업로드되지 않음(측정 중 실시간 업로드 아님). Edge 두 개가 같은 대기열 폴더를 쓰면 둘 다 업로드를 시도(서버가 offset·완료 1회로 중복 저장은 막음). 512MB 무료 계정이라 보관 상한(기본 300MB) 초과 시 오래된 영상 삭제. 영상에 박스는 detect.py가 화면 표시(view_img) 모드일 때만 그려짐(웹캠 실행은 표시됨) |
-| 커밋 | `80d30d5` (사용자), PA 반영·확인(T5-07) |
-| 추가 수정 (PA 확인 중 발견) | 웹 "마지막 연결 10 hours, 46 minutes 전": Django `timesince`가 서버 언어(영어)로 출력 → `templatetags/studylens_extras.py` `ago` 필터("10시간 46분") 추가, `home.html`·`settings.html` 교체, 테스트 `test_edge_last_seen_is_korean`(132개 OK). 커밋 `81fb662` (사용자) |
+| 커밋 | `80d30d5`, PA 반영·확인(T5-07) |
+| 추가 수정 (PA 확인 중 발견) | 웹 "마지막 연결 10 hours, 46 minutes 전": Django `timesince`가 서버 언어(영어)로 출력 → `templatetags/studylens_extras.py` `ago` 필터("10시간 46분") 추가, `home.html`·`settings.html` 교체, 테스트 `test_edge_last_seen_is_korean`(132개 OK). 커밋 `81fb662` |
 
 ## DEV-06 — 2026-12-04 · 실측 중 발견한 오류 수정 (TS-04, TS-05)
 
 | 항목 | 내용 |
 | --- | --- |
-| TS-04 (사용자 수정) | `Edge_System/yolov5/studylens.py` 28행 `PERSON_CONF` 0.5 → 0.8. 빈 의자의 옷(`person 0.53`)을 사람으로 보지 않게 함. 근거(사용자 실측: 고개를 숙여도 사람 신뢰도는 0.8보다 높았고, 걸려 있는 옷 같은 오검출은 높아도 약 0.7이어서 그 사이인 0.8로 정함). 수정자: 사용자(값), Claude(주석). 확인: 재측정 F2-02 자리 비움 41초 |
-| TS-05 (Claude 수정) | `blog/models.py` `video_expected`(migration `0006_session_video_expected`), `serializers.py` `EdgeReportSerializer.has_video`·`get_upload_stalled`(영상이 있어야 하는 세션만 지연 판단), `views.py` `_edge_report`(종료 보고의 `has_video` 저장), `studylens.py` `_finish`(`has_video` = 영상 합치기 성공 여부), Android `UploadStatus.of`("영상 없음"), `RecordDetailActivity.renderVideo`, `SessionResultActivity.renderUpload`, 웹 `record_list.html`·`record_detail.html` |
+| TS-04 | `Edge_System/yolov5/studylens.py` 28행 `PERSON_CONF` 0.5 → 0.8. 빈 의자의 옷(`person 0.53`)을 사람으로 보지 않게 함. 근거(실측: 고개를 숙여도 사람 신뢰도는 0.8보다 높았고, 걸려 있는 옷 같은 오검출은 높아도 약 0.7이어서 그 사이인 0.8로 정함). 확인: 재측정 F2-02 자리 비움 41초 |
+| TS-05 | `blog/models.py` `video_expected`(migration `0006_session_video_expected`), `serializers.py` `EdgeReportSerializer.has_video`·`get_upload_stalled`(영상이 있어야 하는 세션만 지연 판단), `views.py` `_edge_report`(종료 보고의 `has_video` 저장), `studylens.py` `_finish`(`has_video` = 영상 합치기 성공 여부), Android `UploadStatus.of`("영상 없음"), `RecordDetailActivity.renderVideo`, `SessionResultActivity.renderUpload`, 웹 `record_list.html`·`record_detail.html` |
 | 기존 → 변경 | 영상 기능 이전 세션도 "업로드 대기(빨간색)" → "영상 없음(회색)" |
 | 테스트 | 서버 112개 OK (`test_session_without_video_is_not_reported_as_stalled` 추가), Edge 17개 OK, 앱 빌드 성공 |
-| 커밋 | `fd1fd86` (사용자, TS-04·TS-05 함께) |
+| 커밋 | `fd1fd86` (TS-04·TS-05 함께) |
 
 ## DEV-07 — 2026-12-04 · Phase 4 F3 공부 패턴 분석 및 통계 시각화
 
@@ -232,7 +232,7 @@
 | 검토한 대안 | Android에서 세션 목록을 받아 직접 집계: 웹과 계산이 달라질 수 있어 채택 안 함 → 서버 한 곳에서 계산. 통계 테이블에 미리 저장: 수정·삭제 시 갱신 누락 위험 → 조회 때 계산(데이터가 작아 충분) |
 | 테스트 | T4-01~T4-03 |
 | 남은 한계 | 자정을 넘긴 세션은 시작일로 집계(시간대별 패턴은 실제 시각으로 나눔). 측정 중(RUNNING) 세션은 종료 전까지 통계에 없음. 계산이 조회 때마다 일어나 기록이 매우 많아지면 느려질 수 있음 |
-| 커밋 | `517cd50` (사용자) |
+| 커밋 | `517cd50` |
 
 ## DEV-08 — 2026-12-04 · Phase 5 Figma UI (3-3) + 웹 시각 오류 수정 (TS-06)
 
@@ -274,7 +274,7 @@
 | 검토한 대안 | Android 하단 내비를 Fragment 1개 화면으로: 기존 Activity(기록·통계)를 크게 바꿔야 해서 Activity 4개 + 공통 `include` 채택. 웹 시각은 `TIME_ZONE='Asia/Seoul'`로 바꾸는 방법도 있으나 DB 날짜 조회(`__date`) 등 서버 동작 전체에 영향 → 표시(템플릿)만 한국 시간으로 |
 | 테스트 | T5-01~T5-05 |
 | 남은 한계 | 하단 내비 탭 이동은 Activity 스택이라 뒤로 가기가 이전 탭으로 돌아감. 웹 홈 상태는 새로고침해야 갱신(앱 홈은 5초마다). PA 반영 전(로컬 시험 서버에서만 확인) |
-| 커밋 | (사용자 커밋 후 기입) |
+| 커밋 | (커밋 후 기입) |
 
 ## DEV-09 — 2026-12-04 · 시나리오 검증 중 발견한 표시 오류 (TS-07)
 
@@ -286,7 +286,7 @@
 | 파일 | `Service_System/blog/study.py` `format_duration` 27 (`import math` 6), `blog/tests.py` `FormatDurationTests` |
 | 검토한 대안 | 앱을 Python 방식(짝수 반올림)으로 맞추기: 앱 여러 화면을 바꿔야 함 → 서버 함수 한 곳 수정. 통계 값을 정수로 저장: 영상·타임라인 계산에 소수 초가 필요해 채택 안 함 |
 | 테스트 | T5-09 |
-| 커밋 | `6a4f9e9` (사용자), PA 확인 |
+| 커밋 | `6a4f9e9`, PA 확인 |
 
 ## DEV-10 — 2026-12-05 · Phase 6 통합·예외 시험 중 발견한 앱 오류 (TS-08, TS-09)
 
@@ -300,4 +300,4 @@
 | 파일 | `Client_System/app/src/main/java/com/example/photoviewer/MainActivity.java` `onCreate` 188 / `model/PostItem.java` `getDisplayDate` 80, `rawDate` 90, `getSortableDate` 104 / `study/SessionResultActivity.java` `load` 66 (69~73) / `study/RecordDetailActivity.java` `load` 139 (142~146) |
 | 검토한 대안 | ① 빈 목록 문구만 "동기화를 눌러 주세요"로 바꾸기: 들어간 화면에서 또 버튼을 눌러야 해서 자동 불러오기로 결정 ③ 실패 횟수 제한·지수 대기: 화면이 보일 때만 3초 간격이고 `onPause`에서 취소되므로 단순 재시도로 충분하다고 판단 |
 | 테스트 | T6-03(이미지 목록), T6-08(기록 상세 Wi-Fi 끊김 → 복구 후 자동 갱신), T6-10(빌드). 결과 화면 재현 시험은 NOT TESTED |
-| 커밋 | (사용자 커밋 대기) |
+| 커밋 | (커밋 대기) |

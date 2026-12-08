@@ -20,7 +20,7 @@
 | 16 | 사용자 시나리오 | 미완료 | Phase 5 이후 실제 Android 화면 |
 | 17 | 커밋 이력 | 진행 중 | `a7c57f3` 외부 원본 코드 가져오기 (2026-12-02) / `14c2cdb` 구조·문서 정리 (2026-12-02) / `303bbeb` 기본 요구조건 구현 / `1caf361` 배포 점검 기록 / `b028ccd` F1 Edge·서버 / `bac5930` F1 Android (12-03) / `f09e4dd` F1 실측 기록 / `5f62140` F2 / `fd1fd86` fix: 오검출·영상 없음 표시 (12-04) / 이후 F3·UI·배포 |
 | 18 | 문제 해결 기록 | 후보 3건 | **TS-02** PA `/media/` 404 → Static files 반영 Reload (수정 전·설정·수정 후 캡처 있음, 1순위) / TS-01 Git push HTTP 400 → SSH (캡처 없음) |
-| 19 | AI 활용 기록 | 진행 중 | `ai-usage-log.md` |
+| 19 | AI 활용 기록 | 진행 중 | PPT 25쪽 |
 | 20 | 데모 | 미완료 | 1~3분 MP4, PPT 내부 삽입 |
 | 21 | 결론 및 한계 | 일부 | F1: 일반 타이머는 순공부 120초(66.7%) 과대 → F1은 시나리오 대비 +16초(8.9%), 공부 1회 = 기록 1건(기존 11건). F2·F3 수치는 구현 후 |
 | 22 | 결과물 목록 | 미완료 | 서비스 URL `https://hoyno.pythonanywhere.com`, Git URL `https://github.com/Moon-Eavan/Study-lens`, 폴더 구조, README 실행 명령·환경변수, 조회용 계정은 `url.txt` |

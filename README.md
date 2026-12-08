@@ -3,7 +3,7 @@
 YOLOv5 객체 탐지로 **순공부 시간**을 측정하고, 공부 시작부터 종료까지 **전체 영상**을 녹화해 공부 기록으로 자동 게시하며, 누적 기록을 **통계**로 보여주는 Edge–Service–Client 서비스입니다.
 모바일/웹서비스 기말 프로젝트입니다. 공통평가 02 [AI-Intrusion-Detection](https://github.com/Moon-Eavan/AI-Intrusion-Detection)을 기반으로 확장합니다.
 
-> **진행 상태 (2026-12-03):** 공통 요구조건, F1(순공부 시간 측정, 웹캠 실측 완료), F2(세션 전체 영상 녹화·업로드·재생, 자동 검증 완료) 구현, F2 웹캠 실측 완료, F3(통계) 구현. 다음은 Figma UI 정리와 최종 배포. 상세: [`docs/implementation-plan.md`](docs/implementation-plan.md)
+> **진행 상태 (2026-12-08):** 공통 요구조건과 F1(순공부 시간 측정), F2(세션 전체 영상 녹화·업로드·재생), F3(통계) 구현, PythonAnywhere 배포와 본인 웹캠 실측 완료. 상세: [`docs/implementation-plan.md`](docs/implementation-plan.md)
 
 - 서비스 URL: `https://hoyno.pythonanywhere.com` (StudyLens, 2026-12-03 배포)
 - 소스코드: `https://github.com/Moon-Eavan/Study-lens`
@@ -15,7 +15,7 @@ Study-lens/
 ├── Edge_System/yolov5/   # Edge: YOLOv5(upstream e128e59, AGPL-3.0) + changedetection.py 등
 ├── Service_System/       # Service: Django 4.2 + DRF (mysite / blog)
 ├── Client_System/        # Client: Android Java (com.example.photoviewer)
-├── docs/                 # 요구조건·아키텍처·계획·기록 문서 (과거 자료는 docs/archive/)
+├── docs/                 # 요구조건·아키텍처·계획·기록 문서
 ├── tools/                # 공통평가 01 Raw Socket 도구
 ├── FinalTerm 보고서.pptx # 최종 보고서 (제출 시)
 └── url.txt               # 서비스 URL, Git 주소, 조회용 계정 (제출 시)
