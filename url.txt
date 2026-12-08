@@ -1,0 +1,3 @@
+서비스 URL: https://hoyno.pythonanywhere.com
+소스코드 git 주소: https://github.com/Moon-Eavan/Study-lens
+조회용 계정: demo3591 / Demo-4hjQ17gVSAEs9e
